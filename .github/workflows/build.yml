@@ -81,7 +81,7 @@ jobs:
           OPS_SMOKE_OUT: ${{ runner.temp }}\smoke.json
           OPS_SMOKE_SHOT: ${{ github.workspace }}\screenshot-Windows.png
         run: |
-          $p = Start-Process -FilePath "dist-app\win-unpacked\Odd Pixel Sound Engine.exe" -ArgumentList "--smoke-test" -Wait -PassThru
+          $p = Start-Process -FilePath "dist-app\win-unpacked\Bebop.exe" -ArgumentList "--smoke-test" -Wait -PassThru
           Get-Content $env:OPS_SMOKE_OUT -ErrorAction SilentlyContinue
           Get-Content "$env:OPS_SUPPORT_DIR\logs\engine.log" -ErrorAction SilentlyContinue
           if ($p.ExitCode -ne 0) { exit 1 }
@@ -95,7 +95,7 @@ jobs:
           OPS_SMOKE_SHOT: ${{ github.workspace }}/screenshot-Mac.png
         run: |
           code=0
-          "dist-app/mac-arm64/Odd Pixel Sound Engine.app/Contents/MacOS/Odd Pixel Sound Engine" --smoke-test || code=$?
+          "dist-app/mac-arm64/Bebop.app/Contents/MacOS/Bebop" --smoke-test || code=$?
           cat "$OPS_SMOKE_OUT" || true
           cat "$OPS_SUPPORT_DIR/logs/engine.log" || true
           exit $code
@@ -110,7 +110,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
           code=0
-          xvfb-run -a -s "-screen 0 1600x1000x24" dist-app/linux-unpacked/odd-pixel-sound-engine --no-sandbox --smoke-test || code=$?
+          xvfb-run -a -s "-screen 0 1600x1000x24" dist-app/linux-unpacked/bebop --no-sandbox --smoke-test || code=$?
           cat "$OPS_SMOKE_OUT" || true
           cat "$OPS_SUPPORT_DIR/logs/engine.log" || true
           exit $code
@@ -119,14 +119,14 @@ jobs:
         shell: bash
         run: |
           mkdir -p out
-          for f in dist-app/OddPixelSoundEngine-*; do
+          for f in dist-app/Bebop-*; do
             case "$f" in *.blockmap|*.yml|*.yaml) ;; *) cp "$f" out/ ;; esac
           done
           ls -la out
 
       - uses: actions/upload-artifact@v7
         with:
-          name: OddPixelSoundEngine-${{ matrix.label }}
+          name: Bebop-${{ matrix.label }}
           path: out/*
           if-no-files-found: error
 
@@ -145,7 +145,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           path: out
-          pattern: OddPixelSoundEngine-*
+          pattern: Bebop-*
           merge-multiple: true
       - uses: softprops/action-gh-release@v3
         with:

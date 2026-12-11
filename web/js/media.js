@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — recordings: your own audio files as sound-effect layers.
+// Bebop — recordings: your own audio files as sound-effect layers.
 // A recording is decoded once when imported (WAV, FLAC, OGG, MP3, AIFF: whatever the browser can decode),
 // mixed to mono at the engine's 44.1 kHz and kept outside the project, so the project stays small:
 //   desktop app: projects/<project>/media/<id>.wav (the engine loads it from there by itself)

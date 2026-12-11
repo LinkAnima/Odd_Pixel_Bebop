@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — desktop worker. The desktop app serves this in place of the browser's worker.js:
+// Bebop — desktop worker. The desktop app serves this in place of the browser's worker.js:
 // the same messages as the Pyodide worker, but every engine call goes to the native engine in desktop/serve.py.
 //   in:  {id, cmd, args}
 //   out: {id, ok, kind: "audio", L, R, stats} | {id, ok, kind: "bytes", data} | {id, ok, kind: "text", text}

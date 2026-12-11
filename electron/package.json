@@ -1,6 +1,6 @@
 {
-  "name": "odd-pixel-sound-engine",
-  "productName": "Odd Pixel Sound Engine",
+  "name": "bebop",
+  "productName": "Bebop",
   "version": "7.0.6",
   "description": "Synth music engine for games and albums, by Odd Pixel",
   "author": "Odd Pixel",
@@ -18,7 +18,7 @@
   },
   "build": {
     "appId": "games.oddpixel.soundengine",
-    "productName": "Odd Pixel Sound Engine",
+    "productName": "Bebop",
     "copyright": "Odd Pixel",
     "directories": {
       "output": "../dist-app",
@@ -27,6 +27,7 @@
     "files": [
       "main.js",
       "loading.html",
+      "odd-pixel-ident.js",
       "package.json",
       "build/icon.png"
     ],
@@ -55,8 +56,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Odd Pixel Sound Engine",
-      "artifactName": "OddPixelSoundEngine-Windows-Setup.${ext}"
+      "shortcutName": "Bebop",
+      "artifactName": "Bebop-Windows-Setup.${ext}"
     },
     "mac": {
       "target": [
@@ -72,11 +73,11 @@
       "identity": "-",
       "hardenedRuntime": false,
       "gatekeeperAssess": false,
-      "artifactName": "OddPixelSoundEngine-Mac.${ext}"
+      "artifactName": "Bebop-Mac.${ext}"
     },
     "dmg": {
-      "title": "Odd Pixel Sound Engine",
-      "artifactName": "OddPixelSoundEngine-Mac.${ext}"
+      "title": "Bebop",
+      "artifactName": "Bebop-Mac.${ext}"
     },
     "linux": {
       "target": [
@@ -97,7 +98,7 @@
       "icon": "build/icon.png",
       "maintainer": "Odd Pixel",
       "synopsis": "Synth music engine for games and albums",
-      "artifactName": "OddPixelSoundEngine-Linux.${ext}"
+      "artifactName": "Bebop-Linux.${ext}"
     }
   }
 }

@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Song: sections (A / B / off per part), section types, song-length automation.
+// Bebop — Song: sections (A / B / off per part), section types, song-length automation.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   const TYPES = ["intro", "verse", "build", "drop", "break", "outro"];

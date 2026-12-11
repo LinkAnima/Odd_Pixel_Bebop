@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — reference track: load a finished track you like and flip between it (B) and your
+// Bebop — reference track: load a finished track you like and flip between it (B) and your
 // mix (A) while it plays. With "Match loudness" (on by default) the reference is turned down or up to your
 // mix's loudness, so you compare tone and balance, not volume: louder always sounds "better" at first.
 // The reference runs alongside your music, so each keeps its place when you switch. Key: R.

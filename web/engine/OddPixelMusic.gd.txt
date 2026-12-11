@@ -1,5 +1,5 @@
 extends Node
-## OddPixelMusic — adaptive music player for tracks exported by the Odd Pixel Sound Engine (godot.py).
+## OddPixelMusic — adaptive music player for tracks exported by the Bebop (godot.py).
 ##
 ## Setup: copy the exported `music/` folder into your project (res://music/), add this script as an
 ## Autoload named "OddPixelMusic". Needs Godot 4.3+ (AudioStreamSynchronized keeps layers sample-locked).

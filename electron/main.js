@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — desktop app (Electron).
+// Bebop — desktop app (Electron).
 // Electron draws the interface (the same web app as the browser version, with the same Chromium on every system);
 // the native Python engine (desktop/serve.py, packed by PyInstaller into resources/engine) runs hidden beside it
 // and serves the page and the engine API on 127.0.0.1.
@@ -9,7 +9,7 @@ const os = require("os");
 const http = require("http");
 const { spawn } = require("child_process");
 
-const APP = "Odd Pixel Sound Engine";
+const APP = "Bebop";
 const HOME = "https://github.com/LinkAnima/Odd-Pixel-Sound-Engine";
 const SMOKE = process.argv.includes("--smoke-test"); // used by the GitHub build: start, check, quit
 const IS_MAC = process.platform === "darwin";
@@ -34,9 +34,9 @@ let win = null, engine = null, base = null, env = null, quitting = false;
 // ------------------------------------------------------------------ the engine
 function supportDir() {
   if (process.env.OPS_SUPPORT_DIR) return process.env.OPS_SUPPORT_DIR;
-  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "OddPixelSoundEngine");
+  if (process.platform === "win32") return path.join(process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"), "Bebop");
   if (IS_MAC) return path.join(os.homedir(), "Library", "Application Support", APP);
-  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "odd-pixel-sound-engine");
+  return path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), ".local", "share"), "bebop");
 }
 const logDir = () => path.join(supportDir(), "logs");
 
@@ -107,6 +107,24 @@ function saveState() {
 
 const isOurs = (url) => !!base && typeof url === "string" && url.startsWith(base);
 
+// The Odd Pixel startup ident (odd-pixel-ident.js, shared by every Odd Pixel app) plays on the loading page first.
+// It's injected rather than linked, so loading.html keeps its no-scripts Content-Security-Policy. Resolves when it
+// has gone; the page then shows its own "Starting" state if the engine isn't ready yet.
+let identDone = Promise.resolve();
+function playIdent(w) {
+  if (SMOKE) return Promise.resolve();
+  let code;
+  try { code = fs.readFileSync(path.join(__dirname, "odd-pixel-ident.js"), "utf8"); } catch (e) { return Promise.resolve(); }
+  return new Promise((resolve) => {
+    w.webContents.once("did-finish-load", () => {
+      w.webContents.executeJavaScript(code + "\n;window.oddPixelIdent")
+        .catch(() => {})
+        .then(() => w.webContents.executeJavaScript("document.body.classList.add('ready')").catch(() => {}))
+        .finally(resolve);
+    });
+  });
+}
+
 function createWindow() {
   const s = loadState();
   win = new BrowserWindow({
@@ -118,6 +136,7 @@ function createWindow() {
   });
   if (s.maximized) win.maximize();
   win.loadFile(path.join(__dirname, "loading.html"));
+  identDone = playIdent(win);
   win.once("ready-to-show", () => { if (!SMOKE) win.show(); });
 
   // links to other sites open in the person's browser; the window itself never leaves the app
@@ -141,7 +160,9 @@ async function boot() {
   try {
     base = await startEngine();
     env = await getJSON(base + "api/env").catch(() => null);
-    if (win && !win.isDestroyed()) await win.loadURL(base);
+    await identDone;
+    // ?noident: the ident already played on the loading page
+    if (win && !win.isDestroyed()) await win.loadURL(base + "?noident");
     if (SMOKE) runSmoke();
   } catch (e) {
     if (SMOKE) { finishSmoke({ ok: false, error: e.message }); return; }

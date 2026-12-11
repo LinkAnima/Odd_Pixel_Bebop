@@ -1,4 +1,4 @@
-// OddPixelMusic.cs — adaptive music and sound effects for packs exported by the Odd Pixel Sound Engine (Unity).
+// OddPixelMusic.cs — adaptive music and sound effects for packs exported by the Bebop (Unity).
 //
 // Setup: copy the exported "OddPixelMusic" folder into your project's Assets folder. That's all: the first call to
 // OddPixelMusic.Instance creates the player (it lives across scenes). Or add this component to a GameObject yourself

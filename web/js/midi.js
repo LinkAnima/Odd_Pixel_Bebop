@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — MIDI: import Standard MIDI Files, and play / record from a MIDI keyboard.
+// Bebop — MIDI: import Standard MIDI Files, and play / record from a MIDI keyboard.
 (() => {
   const A = App;
 

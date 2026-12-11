@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — sfxkit: building blocks for one-shot sound effects (tools only, no sounds).
+"""Bebop — sfxkit: building blocks for one-shot sound effects (tools only, no sounds).
 
   @sfx("name", peak)   register a sound in a project's sfx/*.py; render with: python3 ops.py sfx --project P
   T(sec)               time axis        osc(freq, t, shape)    env(t, attack, decay)    noise(t)

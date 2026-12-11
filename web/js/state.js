@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — project state: the open song, undo/redo, saving, version history, rendering.
+// Bebop — project state: the open song, undo/redo, saving, version history, rendering.
 (() => {
   const A = App;
   A.song = null;

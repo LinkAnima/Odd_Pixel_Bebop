@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — metronome and count-in. The click follows whatever is playing (loop, song, cue),
+// Bebop — metronome and count-in. The click follows whatever is playing (loop, song, cue),
 // accents the first beat of each bar, and goes straight to the speakers: never into the meters or an export.
 // Starting a MIDI recording from stop counts in one bar first. Key: K.
 (() => {

@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — effects rack (v5).
+"""Bebop — effects rack (v5).
 
 Every effect here is *loop-safe*: it treats the buffer as circular (frequency-domain processing, wrapped delay
 lines, or a pre-roll taken from the end of the loop), so a seamless loop stays seamless after processing.

@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — meters: spectrum or spectrogram, stereo scope and correlation, peak meters, loudness
+// Bebop — meters: spectrum or spectrogram, stereo scope and correlation, peak meters, loudness
 // (momentary, short-term, integrated and loudness range while sound plays) and a delivery check of the render
 // against a loudness target. Taps the master output (everything the app plays goes through it).
 // Loudness uses the BS.1770 K-weighting (a 38 Hz high-pass and a +4 dB high shelf), the same as the engine.

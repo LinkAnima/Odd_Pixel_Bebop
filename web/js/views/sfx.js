@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Sound effects: layered, seeded designs (laser, explosion, pickup, UI...) per project.
+// Bebop — Sound effects: layered, seeded designs (laser, explosion, pickup, UI...) per project.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   let selId = null; const bufs = {};

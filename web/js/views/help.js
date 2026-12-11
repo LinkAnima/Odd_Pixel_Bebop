@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — help: keyboard shortcuts, version history, diagnostics, and the getting-started checklist.
+// Bebop — help: keyboard shortcuts, version history, diagnostics, and the getting-started checklist.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   const KEYS = [
@@ -29,7 +29,7 @@
 
   A.showDiagnostics = () => {
     const st = A.au.stats || {}; const lines = [
-      "Odd Pixel Sound Engine " + (A.DESK ? "desktop " + A.DESK.version + " (native engine)" : "web (Pyodide in the browser)"),
+      "Bebop " + (A.DESK ? "desktop " + A.DESK.version + " (native engine)" : "web (Pyodide in the browser)"),
       "Engine: " + (A.engineReady ? "ready" : "not ready") + (A.cat ? " · catalog v" + A.cat.version : "") + (A.engineError ? " · " + A.engineError : ""),
       "Render cache: " + (st.cache ? st.cache.hits + " hits / " + st.cache.misses + " misses" : "–") + " · last render " + (st.render_ms != null ? st.render_ms + " ms" : "–"),
       "Browser: " + navigator.userAgent, "MIDI: " + (A.midiSupported() ? (A.midiIn.on ? "on" : "available") : "not supported"),

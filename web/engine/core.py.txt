@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — core synth engine.
+"""Bebop — core synth engine.
 All rendering is circular, so every track loops seamlessly."""
 import numpy as np
 from scipy.signal import butter, sosfilt

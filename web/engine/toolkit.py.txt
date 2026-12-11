@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — toolkit: generic composing helpers (patterns, keys, lines, break engine, chord voicings,
+"""Bebop — toolkit: generic composing helpers (patterns, keys, lines, break engine, chord voicings,
 keys/bass/guitar voices, mix moves). Tools only: no compositions live in the engine.
 
   Key(root, mode)        scale-degree helper: k(degree, octave) -> midi, k.triad(d), k.pcs

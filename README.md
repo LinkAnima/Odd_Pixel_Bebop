@@ -1,10 +1,10 @@
-# Odd Pixel Sound Engine 7
+# Bebop 7
 
 A music and sound engine for games and albums: synthesised sounds and your own recordings, and every project starts from a clean slate.
 The same interface and the same engine run in two places:
 
 - **Desktop app** (Windows, Mac, Linux): a normal app with its own window, menus and icon. The Python engine runs
-  natively, so it renders faster. Projects are saved as folders in *Documents / Odd Pixel Sound Engine*, and exports
+  natively, so it renders faster. Projects are saved as folders in *Documents / Bebop*, and exports
   (audio, stems, MIDI, the game engine packs) go straight into those folders. Works offline.
 - **Sound designer features**: export as WAV, FLAC, OGG or MP3 (in both the app and the browser) at 44.1 or 48 kHz;
   loop files carry their loop points (WAV `smpl` chunk); sound effects can export as variation sets (`name_01` …
@@ -47,9 +47,9 @@ Download it from the [Releases](../../releases) page:
 
 | System | File | First launch |
 |---|---|---|
-| Windows | `OddPixelSoundEngine-Windows-Setup.exe` | If Windows says it "protected your PC", click **More info › Run anyway**, then follow the installer. |
-| Mac (Apple silicon) | `OddPixelSoundEngine-Mac.dmg` | Open it and drag the app to Applications. The first time, macOS blocks it: open **System Settings › Privacy & Security** and click **Open Anyway**. |
-| Linux | `OddPixelSoundEngine-Linux.AppImage` or `.deb` | AppImage: make it executable (`chmod +x`) and run it. Debian/Ubuntu: `sudo apt install ./OddPixelSoundEngine-Linux.deb`. |
+| Windows | `Bebop-Windows-Setup.exe` | If Windows says it "protected your PC", click **More info › Run anyway**, then follow the installer. |
+| Mac (Apple silicon) | `Bebop-Mac.dmg` | Open it and drag the app to Applications. The first time, macOS blocks it: open **System Settings › Privacy & Security** and click **Open Anyway**. |
+| Linux | `Bebop-Linux.AppImage` or `.deb` | AppImage: make it executable (`chmod +x`) and run it. Debian/Ubuntu: `sudo apt install ./Bebop-Linux.deb`. |
 
 These warnings appear because the app isn't code-signed with a paid developer certificate yet.
 

@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — shared helpers. Everything hangs off one global: App.
+// Bebop — shared helpers. Everything hangs off one global: App.
 window.App = window.App || {};
 (() => {
   const A = App;

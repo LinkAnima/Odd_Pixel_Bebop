@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Mixer: every part's level, pan, sends, mute / solo and a live meter, plus the master.
+// Bebop — Mixer: every part's level, pan, sends, mute / solo and a live meter, plus the master.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   const hold = {};              // peak hold per meter: {v, t}

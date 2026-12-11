@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — web bridge. Turns a song description (plain JSON-able dict) into audio.
+"""Bebop — web bridge. Turns a song description (plain JSON-able dict) into audio.
 
 The web app calls these through Pyodide in a Web Worker; the desktop app calls the same functions natively.
 JSON in, audio / bytes out, so the interface never needs to know where the engine runs.
@@ -1535,7 +1535,7 @@ def _meta_chunks(meta, n, rate):
     m = meta or {}
     desc = m.get("description") or m.get("title") or ""
     lt = _t.localtime()
-    bext = (_ascii(desc, 256).encode().ljust(256, b"\0") + b"Odd Pixel Sound Engine".ljust(32, b"\0") +
+    bext = (_ascii(desc, 256).encode().ljust(256, b"\0") + b"Bebop".ljust(32, b"\0") +
             _ascii(m.get("creator") or "", 32).encode().ljust(32, b"\0") +
             _t.strftime("%Y-%m-%d", lt).encode() + _t.strftime("%H:%M:%S", lt).encode() +
             struct.pack("<IIH", 0, 0, 2) + b"\0" * 64)
@@ -1545,14 +1545,14 @@ def _meta_chunks(meta, n, rate):
     info = b""
     for k, v in (("INAM", m.get("title")), ("IART", m.get("artist") or "Odd Pixel"), ("IPRD", m.get("album")),
                  ("ICMT", desc), ("IKEY", m.get("keywords")), ("IGNR", m.get("category")),
-                 ("ISFT", "Odd Pixel Sound Engine"), ("ICRD", _t.strftime("%Y-%m-%d", lt))):
+                 ("ISFT", "Bebop"), ("ICRD", _t.strftime("%Y-%m-%d", lt))):
         if v:
             info += _chunk(k, str(v).encode("utf-8") + b"\0")
     user = {"CATID": m.get("catid"), "CATEGORY": m.get("category"), "SUBCATEGORY": m.get("subcategory"),
             "CATEGORYFULL": (m.get("category") or "") + ("-" + m["subcategory"] if m.get("subcategory") else ""),
             "FXNAME": m.get("fxname"), "DESCRIPTION": desc, "KEYWORDS": m.get("keywords"),
             "DESIGNER": m.get("creator"), "LIBRARY": m.get("library"), "TRACKTITLE": m.get("title"),
-            "MANUFACTURER": "Odd Pixel", "EMBEDDER": "Odd Pixel Sound Engine"}
+            "MANUFACTURER": "Odd Pixel", "EMBEDDER": "Bebop"}
     xml = ("<?xml version=\"1.0\" encoding=\"UTF-8\"?><BWFXML><IXML_VERSION>1.61</IXML_VERSION>" +
            "<PROJECT>" + escape(str(m.get("album") or "")) + "</PROJECT><NOTE>" + escape(desc) + "</NOTE><USER>" +
            "".join("<%s>%s</%s>" % (k, escape(str(v)), k) for k, v in user.items() if v and v != "-") + "</USER></BWFXML>")
@@ -1720,7 +1720,7 @@ def export(song_json, options_json):
     z = zipfile.ZipFile(zb, "w", zipfile.ZIP_DEFLATED)
     z.writestr(f"{name}/project.ops.json", json.dumps({k: v for k, v in song.items() if k != "view_patterns"},
                                                        indent=1))
-    manifest = {"engine": "Odd Pixel Sound Engine v6", "project": song.get("name", ""), "format": "wav", "sample_rate": rate,
+    manifest = {"engine": "Bebop v6", "project": song.get("name", ""), "format": "wav", "sample_rate": rate,
                 "intensity_levels": INTENSITY, "tracks": {}, "cues": {}, "sfx": {}}
     report = {}
     song.pop("view_patterns", None)
@@ -1983,7 +1983,7 @@ def _engine_packs(z, name, manifest, opt, song):
         z.writestr(base + "README.txt", UNREAL_README.format(project=song.get("name", "")))
 
 
-UNITY_README = """Odd Pixel Sound Engine: Unity package for "{project}"
+UNITY_README = """Bebop: Unity package for "{project}"
 
 1. Copy this OddPixelMusic folder into your project's Assets folder.
 2. That's it. From any script:
@@ -2000,7 +2000,7 @@ Layers, cues and section jumps start with AudioSource.PlayScheduled, so they lan
 To route the music or sound effects through an Audio Mixer, set Music Group / Sfx Group on the component.
 """
 
-UNREAL_README = """Odd Pixel Sound Engine: Unreal package for "{project}"
+UNREAL_README = """Bebop: Unreal package for "{project}"
 
 1. Drag this OddPixelMusic folder into the Content Browser's Content folder (Unreal imports the WAV files as
    Sound Waves under /Game/OddPixelMusic). Loops: open each looping Sound Wave and tick "Looping".
@@ -2034,7 +2034,7 @@ def export_as(song_json, options_json, fmt, encoder):
     src = zipfile.ZipFile(io.BytesIO(export(song, opt)))
     zb = io.BytesIO()
     out = zipfile.ZipFile(zb, "w", zipfile.ZIP_DEFLATED)
-    tags = {"artist": "Odd Pixel", "album": song.get("name", ""), "comment": "Made with Odd Pixel Sound Engine"}
+    tags = {"artist": "Odd Pixel", "album": song.get("name", ""), "comment": "Made with Bebop"}
     for info in src.infolist():
         data = src.read(info)
         n = info.filename

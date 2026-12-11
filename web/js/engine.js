@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — engine connection. One worker runs every engine call in order.
+// Bebop — engine connection. One worker runs every engine call in order.
 (() => {
   const A = App;
   let worker = null, seq = 0;

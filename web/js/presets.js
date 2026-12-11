@@ -1,7 +1,7 @@
-// Odd Pixel Sound Engine — your preset library: sound effects and part instruments saved to reuse in any project.
+// Bebop — your preset library: sound effects and part instruments saved to reuse in any project.
 // Opt-in by design: presets never appear in a project on their own (every project still starts from a clean
 // slate); they are only used when you pick one. A sound effect's recordings travel inside its preset.
-//   desktop app: Documents/Odd Pixel Sound Engine/presets/<id>.json (plain files: back them up, share them)
+//   desktop app: Documents/Bebop/presets/<id>.json (plain files: back them up, share them)
 //   browser:     this browser's own storage
 (() => {
   const A = App, $ = A.$, esc = A.esc;

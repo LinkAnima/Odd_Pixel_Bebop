@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Export: loop, song, long / album versions, layers, stems, MIDI, cues, SFX, Godot package.
+// Bebop — Export: loop, song, long / album versions, layers, stems, MIDI, cues, SFX, Godot package.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   let downloads = null, readyZip = null, lastPath = null;

@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — parametric EQ for every part: up to 6 bands (high-pass, low shelf, bell, notch,
+// Bebop — parametric EQ for every part: up to 6 bands (high-pass, low shelf, bell, notch,
 // high shelf, low-pass), drawn as a curve over the live spectrum. The engine applies the same filters
 // (RBJ biquads, run circularly so loops stay seamless); this file only draws and edits them.
 (() => {

@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — longform: turn a short project loop into a long seamless loop + an album version.
+"""Bebop — longform: turn a short project loop into a long seamless loop + an album version.
 
 The track is composed `passes` times with a different seed each pass (so random details change), the passes are
 joined into one long circular mix, and you can optionally drop some buses out for a stretch ("breather").

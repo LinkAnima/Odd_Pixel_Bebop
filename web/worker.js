@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — engine worker (browser). Loads Pyodide + the Python engine, then runs web.py
+// Bebop — engine worker (browser). Loads Pyodide + the Python engine, then runs web.py
 // functions off the main thread. Protocol (same for the desktop app's native engine, see serve.py):
 //   in:  {id, cmd: "<web.py function>", args: [...]}      (dicts / lists are sent as JSON strings)
 //   out: {id, ok, kind: "audio", L, R, stats} | {id, ok, kind: "bytes", data} | {id, ok, kind: "text", text}

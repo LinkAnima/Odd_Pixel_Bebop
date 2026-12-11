@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Projects: new project, genre examples, your projects, import.
+// Bebop — Projects: new project, genre examples, your projects, import.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   const exBufs = {}; let listening = null;

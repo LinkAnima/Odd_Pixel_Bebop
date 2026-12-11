@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine v6 — studio: production & delivery tools around the existing track functions.
+"""Bebop v6 — studio: production & delivery tools around the existing track functions.
 
 Nothing here changes how a track sounds unless you ask it to. Every tool works on the active project's tracks
 (projects/<name>/tracks/*.py, each with def track(path) -> seconds).

@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine v6 — instrument expansion.
+"""Bebop v6 — instrument expansion.
 
 Importing this module ADDS new voices to core.Kit (nothing existing is changed), so every track module can use
 them as K.<name>(...). All voices are tagged for MIDI export like the originals.

@@ -1,4 +1,4 @@
-"""Odd Pixel Sound Engine — music theory toolkit (v5).
+"""Bebop — music theory toolkit (v5).
 
 Scales & modes, note names, chord symbols, roman-numeral progressions, voice leading, arpeggiators,
 euclidean rhythms, groove templates, motif transforms and seeded melody / bassline generators.

@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — app shell: routing, header and transport, shortcuts, playheads, boot.
+// Bebop — app shell: routing, header and transport, shortcuts, playheads, boot.
 (() => {
   const A = App, $ = A.$;
   const VIEWS = ["projects", "studio", "song", "mix", "cues", "sfx", "export"];

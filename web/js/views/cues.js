@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Cues: short one-shot music (stingers, victory, game over) in the song's key and tempo.
+// Bebop — Cues: short one-shot music (stingers, victory, game over) in the song's key and tempo.
 // Cues are edited in the Loop editor (its context switch); this screen lists, previews and organises them.
 (() => {
   const A = App, $ = A.$, esc = A.esc;

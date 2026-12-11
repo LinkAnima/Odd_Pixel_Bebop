@@ -1,7 +1,7 @@
-"""Odd Pixel Sound Engine — desktop app.
+"""Bebop — desktop app.
 
 Runs the Python engine natively (much faster than Pyodide in a browser) behind a small local web server, and opens
-the same web app in its own window. Projects are plain folders in Documents/Odd Pixel Sound Engine/projects.
+the same web app in its own window. Projects are plain folders in Documents/Bebop/projects.
 
     python desktop/serve.py              start the app
     python desktop/serve.py --no-window  start the server only and print its address (for testing)
@@ -25,7 +25,7 @@ import scipy.signal, scipy.io.wavfile, scipy.ndimage  # noqa: F401
 # some Linux builds little more, which crashes it. Every thread started after this line gets 32 MB.
 threading.stack_size(32 * 1024 * 1024)
 
-APP = "Odd Pixel Sound Engine"
+APP = "Bebop"
 VERSION = "7.0.6"
 FROZEN = getattr(sys, "frozen", False)
 BASE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -51,14 +51,21 @@ def documents_dir():
 def app_support_dir():
     if sys.platform == "win32":
         root = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
-        return os.path.join(root, "OddPixelSoundEngine")
+        return os.path.join(root, "Bebop")
     if sys.platform == "darwin":
         return os.path.join(os.path.expanduser("~"), "Library", "Application Support", APP)
     root = os.environ.get("XDG_DATA_HOME") or os.path.join(os.path.expanduser("~"), ".local", "share")
-    return os.path.join(root, "odd-pixel-sound-engine")
+    return os.path.join(root, "bebop")
 
 
 DATA = os.environ.get("OPS_DATA_DIR") or os.path.join(documents_dir(), APP)
+# The app used to be called "Odd Pixel Sound Engine": carry its projects and presets over to the new folder once.
+_LEGACY = os.path.join(documents_dir(), "Odd Pixel Sound Engine")
+if not os.environ.get("OPS_DATA_DIR") and not os.path.exists(DATA) and os.path.isdir(_LEGACY):
+    try:
+        os.rename(_LEGACY, DATA)
+    except OSError:
+        pass
 SUPPORT = os.environ.get("OPS_SUPPORT_DIR") or app_support_dir()
 PROJECTS = os.path.join(DATA, "projects")
 DELETED = os.path.join(DATA, "deleted")
@@ -375,7 +382,7 @@ def encode_audio(wav, fmt, album, bits):
         f.artist = "Odd Pixel"
         if album:
             f.album = tag(album)
-        f.comment = "Made with Odd Pixel Sound Engine"
+        f.comment = "Made with Bebop"
         f.write(data)
     os.remove(wav)
 

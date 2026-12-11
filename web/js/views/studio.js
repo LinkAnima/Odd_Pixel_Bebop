@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — Loop editor: parts, drum grid, piano roll, breakbeat, ideas, patterns A/B, automation, inspector.
+// Bebop — Loop editor: parts, drum grid, piano roll, breakbeat, ideas, patterns A/B, automation, inspector.
 (() => {
   const A = App, $ = A.$, esc = A.esc;
   const KIND = { drums: "Drums", notes: "Instrument", line: "Bass line", break: "Breakbeat", audio: "Audio" };

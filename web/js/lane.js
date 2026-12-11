@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — automation lane editor (used by the Loop and Song screens).
+// Bebop — automation lane editor (used by the Loop and Song screens).
 // Click to add a point, drag to move it, double-click (or select + Delete) to remove it.
 (() => {
   const A = App;

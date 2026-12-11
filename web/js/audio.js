@@ -1,4 +1,4 @@
-// Odd Pixel Sound Engine — playback: looping renders, one-shots (cues, SFX, examples) and instant note previews.
+// Bebop — playback: looping renders, one-shots (cues, SFX, examples) and instant note previews.
 (() => {
   const A = App;
   let actx = null, src = null, t0 = 0;

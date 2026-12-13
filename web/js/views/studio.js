@@ -84,8 +84,9 @@
   function drumGrid(p) {
     const c = A.cur(p), st0 = viewStart(p);
     const spb = A.spb(), beat = new Set(A.beatsAt());
-    let h = '<div class="scroll" style="padding-top:4px;--spb:' + spb + '"><div class="dgrid heads"><span></span>' + Array.from({ length: spb }, (_, i) =>
-      '<span style="height:' + (beat.has(i) ? 4 : 2) + 'px;background:var(--' + (beat.has(i) ? "grid" : "line") + ')"></span>').join("") + '<span class="odd" id="odd" style="display:none"></span></div>';
+    const beatNo = new Map(A.beatsAt().map((s, n) => [s, n + 1]));
+    let h = '<div class="scroll" style="padding-top:4px;--spb:' + spb + '"><div class="dgrid heads" aria-hidden="true"><span></span>' + Array.from({ length: spb }, (_, i) =>
+      beatNo.has(i) ? '<span class="bn">' + beatNo.get(i) + "</span>" : "<span>·</span>").join("") + '<span class="odd" id="odd" style="display:none"></span></div>';
     h += '<div id="dgrid" style="display:flex;flex-direction:column;gap:4px;margin-top:4px">';
     (c.rows || []).forEach((r, ri) => {
       h += '<div class="dgrid"><div class="rowh"><select data-rowsound="' + ri + '" aria-label="Sound for row ' + (ri + 1) + '">' +

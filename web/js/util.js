@@ -5,6 +5,15 @@ window.App = window.App || {};
   A.$ = (s, r = document) => r.querySelector(s);
   A.$$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   A.esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // the drum sounds as <option>s, in their groups (kicks, snares, hats...) when the engine gives groups
+  A.drumOptions = (sel, fallback) => {
+    const list = A.cat ? A.cat.drums : [{ id: fallback, label: fallback }];
+    const opt = (d) => '<option value="' + A.esc(d.id) + '"' + (d.id === sel ? " selected" : "") + ">" + A.esc(d.label) + "</option>";
+    if (!list.some((d) => d.group)) return list.map(opt).join("");
+    const groups = new Map();
+    list.forEach((d) => { const g = d.group || "Other"; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(d); });
+    return [...groups].map(([g, ds]) => '<optgroup label="' + A.esc(g) + '">' + ds.map(opt).join("") + "</optgroup>").join("");
+  };
   A.NOTE = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   A.nn = (m) => A.NOTE[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1);
   A.uid = () => Math.random().toString(36).slice(2, 9);

@@ -90,6 +90,26 @@ VOICES = {
     "dark_drone": ("Dark drone", "Pad", "kit_mono", {"cut": P(100, 2000, 500, "Cutoff", 10), "grit": P(0, 1, 0.3, "Grit")}),
     "wah_chord": ("Wah guitar chord", "Pad", "fn_poly", {}),
     "horn_stab": ("Horn stab", "Pad", "fn_poly", {"bright": P(0.3, 2, 1, "Brightness")}),
+    # v7
+    "pluck_bass": ("Picked bass", "Bass", "kit_mono", {"bright": P(0, 1, 0.45, "Brightness"), "decay": P(0.2, 4, 1.4, "Ring (s)")}),
+    "upright_bass": ("Upright bass", "Bass", "kit_mono", {"decay": P(0.2, 3, 1.0, "Ring (s)")}),
+    "moog_bass": ("Analog bass", "Bass", "kit_mono", {"cut": P(60, 2000, 350, "Cutoff", 10), "env": P(0, 6000, 2200, "Envelope", 50),
+                                                      "q": P(0.7, 8, 2.2, "Resonance"), "drive": P(1, 5, 1.6, "Drive")}),
+    "dist_bass": ("Distorted bass", "Bass", "kit_mono", {"drive": P(1, 12, 4, "Drive"), "tone": P(500, 8000, 2500, "Tone", 50)}),
+    "organ": ("Organ", "Keys", "kit_poly", {"perc": P(0, 1, 0.5, "Percussion"), "leslie": P(0, 1, 0.5, "Rotary speaker")}),
+    "clav": ("Clavinet", "Keys", "kit_mono", {"decay": P(0.1, 2, 0.6, "Ring (s)")}),
+    "steel_drum": ("Steel drum", "Keys", "kit_mono", {}),
+    "music_box": ("Music box", "Keys", "kit_mono", {}),
+    "nylon_guitar": ("Nylon guitar", "Plucked", "kit_mono", {"bright": P(0, 1, 0.5, "Brightness")}),
+    "harp": ("Harp", "Plucked", "kit_mono", {"bright": P(0, 1, 0.7, "Brightness")}),
+    "koto": ("Koto", "Plucked", "kit_mono", {"bright": P(0, 1, 0.85, "Brightness")}),
+    "sitar": ("Sitar", "Plucked", "kit_mono", {"buzz": P(0, 1, 0.6, "Bridge buzz")}),
+    "flute": ("Flute", "Wind", "kit_mono", {"breath": P(0, 1.5, 0.4, "Breath"), "vib": P(0, 0.6, 0.2, "Vibrato")}),
+    "pan_flute": ("Pan flute", "Wind", "kit_mono", {}),
+    "theremin": ("Theremin", "Lead", "kit_mono", {"vib": P(0, 1, 0.35, "Vibrato")}),
+    "tape_pad": ("Tape pad", "Pad", "kit_poly", {"wow": P(0, 2, 0.5, "Wow & flutter"), "cut": P(400, 8000, 2200, "Cutoff", 50)}),
+    "shimmer_pad": ("Shimmer pad", "Pad", "kit_poly", {"bright": P(1000, 12000, 6000, "Brightness", 100)}),
+    "string_machine": ("String machine", "Pad", "kit_poly", {"cut": P(1000, 10000, 4500, "Cutoff", 100)}),
 }
 FN = {"funk_bass": lambda K, m, l, **p: toolkit.funk_bass(K, m, l),
       "vibes": lambda K, m, l, **p: toolkit.vibes(K, m, l),
@@ -109,6 +129,10 @@ LINES = {
     "wobble": ("Wobble bass", {"rate_steps": P(1, 16, 4, "Wobble (steps)", 1), "cut1": P(500, 8000, 3000, "Filter top", 50),
                                "q": P(1, 10, 4, "Resonance")}),
     "fm": ("FM bass line", {"index": P(0, 6, 2.5, "FM index"), "ratio": P(0.5, 4, 1, "Ratio", 0.5)}),
+    "analog": ("Analog mono line", {"cut": P(60, 2000, 400, "Cutoff", 10), "env_amt": P(0, 6000, 2000, "Envelope", 50),
+                                    "q": P(0.7, 6, 1.6, "Resonance"), "decay": P(1, 15, 5, "Envelope decay")}),
+    "pulse": ("PWM bass line", {"cut": P(200, 6000, 1800, "Cutoff", 50), "width": P(0, 0.9, 0.35, "PWM depth"),
+                                "q": P(0.7, 5, 1, "Resonance")}),
 }
 
 DRUMS = {  # name: (label, factory(K, root_midi, params))
@@ -129,7 +153,69 @@ DRUMS = {  # name: (label, factory(K, root_midi, params))
     "conga_lo": ("Conga low", lambda K, r, p: toolkit.conga(K, False)),
     "metal": ("Metal hit", lambda K, r, p: K.metal()), "perc_zap": ("Zap", lambda K, r, p: K.perc_zap()),
     "impact": ("Impact", lambda K, r, p: K.impact()), "noise_burst": ("Noise burst", lambda K, r, p: K.noise_burst()),
+    # v7: kicks
+    "kick_house": ("Kick house", lambda K, r, p: K.kick_house(**p)),
+    "kick_acoustic": ("Kick acoustic", lambda K, r, p: K.kick_acoustic(**p)),
+    "kick_lofi": ("Kick lo-fi", lambda K, r, p: K.kick_lofi(**p)),
+    "kick_deep": ("Kick deep", lambda K, r, p: K.kick_deep(**p)),
+    "kick_rumble": ("Kick + rumble", lambda K, r, p: K.kick_rumble(**p)),
+    "kick_gabber": ("Kick gabber", lambda K, r, p: K.kick_gabber(**p)),
+    # snares & claps
+    "snare_acoustic": ("Snare acoustic", lambda K, r, p: K.snare_acoustic(**p)),
+    "snare_rimshot": ("Snare rimshot", lambda K, r, p: K.snare_rimshot(**p)),
+    "snare_piccolo": ("Snare piccolo", lambda K, r, p: K.snare_piccolo(**p)),
+    "snare_brush": ("Snare brush", lambda K, r, p: K.snare_brush(**p)),
+    "snare_lofi": ("Snare lo-fi", lambda K, r, p: K.snare_lofi(**p)),
+    "snare_trap": ("Snare trap (snare + clap)", lambda K, r, p: K.snare_trap(**p)),
+    "snare_industrial": ("Snare industrial", lambda K, r, p: K.snare_industrial(**p)),
+    "snare_reverse": ("Snare reversed (0.8 s swell)", lambda K, r, p: K.snare_reverse(**p)),
+    "clap_room": ("Clap room", lambda K, r, p: K.clap_room(**p)),
+    # hats & cymbals
+    "hat_acoustic": ("Hat acoustic", lambda K, r, p: K.hat_acoustic(**p)),
+    "hat_pedal": ("Hat pedal", lambda K, r, p: K.hat_pedal(**p)),
+    "ohat_acoustic": ("Open hat acoustic", lambda K, r, p: K.ohat_acoustic(**p)),
+    "hat_trap": ("Hat trap (tight)", lambda K, r, p: K.hat909(0.035, 130, 0.2)),
+    "hat_lofi": ("Hat lo-fi", lambda K, r, p: K.hat_lofi(**p)),
+    "ride_bell": ("Ride bell", lambda K, r, p: K.ride_bell(**p)),
+    "splash": ("Splash", lambda K, r, p: K.splash(**p)), "china": ("China", lambda K, r, p: K.china(**p)),
+    "crash_dark": ("Crash dark", lambda K, r, p: K.crash_dark(**p)),
+    "crash_reverse": ("Crash reversed (1.5 s swell)", lambda K, r, p: K.crash_reverse()),
+    # toms
+    "tom_hi": ("Tom high", lambda K, r, p: K.tom_acoustic(190)), "tom_mid": ("Tom mid", lambda K, r, p: K.tom_acoustic(140)),
+    "tom_floor": ("Tom floor", lambda K, r, p: K.tom_acoustic(90, 0.9)),
+    "tom_808_hi": ("Tom 808 high", lambda K, r, p: K.tom_808(150)), "tom_808_lo": ("Tom 808 low", lambda K, r, p: K.tom_808(90)),
+    "tom_synth": ("Synth tom (80s)", lambda K, r, p: K.tom_synth()),
+    # percussion
+    "bongo_hi": ("Bongo high", lambda K, r, p: K.bongo(420)), "bongo_lo": ("Bongo low", lambda K, r, p: K.bongo(300)),
+    "timbale": ("Timbale", lambda K, r, p: K.timbale()), "cowbell808": ("Cowbell 808", lambda K, r, p: K.cowbell808()),
+    "agogo_hi": ("Agogo high", lambda K, r, p: K.agogo(880)), "agogo_lo": ("Agogo low", lambda K, r, p: K.agogo(660)),
+    "clave": ("Clave", lambda K, r, p: K.clave()), "woodblock": ("Woodblock", lambda K, r, p: K.woodblock()),
+    "castanet": ("Castanets", lambda K, r, p: K.castanet()), "guiro": ("Guiro", lambda K, r, p: K.guiro()),
+    "tambourine": ("Tambourine", lambda K, r, p: K.tambourine()), "cabasa": ("Cabasa", lambda K, r, p: K.cabasa()),
+    "triangle": ("Triangle", lambda K, r, p: K.triangle()),
+    "cajon_bass": ("Cajon bass", lambda K, r, p: K.cajon_bass()), "cajon_slap": ("Cajon slap", lambda K, r, p: K.cajon_slap()),
+    "stomp": ("Stomp", lambda K, r, p: K.stomp()),
+    # electronic & fx
+    "blip": ("Blip", lambda K, r, p: K.blip()), "glitch": ("Glitch", lambda K, r, p: K.glitch()),
+    "scratch": ("Scratch", lambda K, r, p: K.scratch()),
+    "sub_boom": ("Sub boom (tuned)", lambda K, r, p: K.sub_boom(r - 24)),
 }
+DRUM_GROUPS = ["Kicks", "Snares & claps", "Hats & cymbals", "Toms", "Percussion", "Electronic & FX"]
+
+
+def drum_group(sid):
+    """Which group a drum sound is listed under in the interface."""
+    if sid.startswith("kick") or sid == "hard_kick":
+        return "Kicks"
+    if sid.startswith(("snare", "clap")) or sid in ("gated_snare", "rim", "snap"):
+        return "Snares & claps"
+    if "hat" in sid or sid.startswith(("ride", "crash")) or sid in ("splash", "china"):
+        return "Hats & cymbals"
+    if sid.startswith("tom") or sid == "taiko":
+        return "Toms"
+    if sid in ("perc_zap", "impact", "noise_burst", "metal", "blip", "glitch", "scratch", "sub_boom"):
+        return "Electronic & FX"
+    return "Percussion"
 
 FX = {  # type: (label, builder(amount 0..1) -> insert fn)
     "saturate": ("Saturate", lambda a: fx.ins(fx.saturate, drive=1 + 4 * a, kind="tube", mix=0.3 + 0.7 * a)),
@@ -191,6 +277,21 @@ SFX_LAYERS = {  # type: (label, params)
     "riser": ("Riser", {"length": P(0.3, 8, 2, "Length (s)", 0.01), "top": P(2000, 16000, 9000, "Top", 100)}),
     "downlifter": ("Downlifter", {"length": P(0.3, 6, 2, "Length (s)", 0.01)}),
     "crash": ("Crash", {"length": P(0.3, 4, 2.2, "Length (s)", 0.01)}),
+    "coin": ("Coin", {"f": P(300, 3000, 988, "Pitch (Hz)", 1), "length": P(0.1, 1.5, 0.45, "Length (s)", 0.01)}),
+    "jump": ("Jump", {"f0": P(80, 1500, 280, "Start pitch", 10), "f1": P(200, 4000, 900, "End pitch", 10),
+                      "length": P(0.05, 1, 0.28, "Length (s)", 0.01)}),
+    "blip": ("UI blip", {"f": P(200, 5000, 1800, "Pitch (Hz)", 10), "length": P(0.02, 0.4, 0.07, "Length (s)", 0.01)}),
+    "alarm": ("Alarm", {"f": P(200, 2500, 880, "Pitch (Hz)", 10), "rate": P(0.5, 12, 3, "Switches per second", 0.1),
+                        "length": P(0.2, 6, 1.5, "Length (s)", 0.01)}),
+    "quake": ("Rumble / quake", {"length": P(0.3, 6, 2.5, "Length (s)", 0.01), "cut": P(40, 400, 110, "Depth (Hz)", 1)}),
+    "sparkle": ("Magic sparkle", {"length": P(0.2, 4, 1.2, "Length (s)", 0.01), "density": P(3, 80, 25, "Density", 1),
+                                  "top": P(3000, 14000, 9000, "Top pitch", 100)}),
+    "glitch": ("Glitch", {"length": P(0.03, 1.5, 0.14, "Length (s)", 0.01)}),
+    "heartbeat": ("Heartbeat", {"bpm": P(40, 180, 70, "BPM", 1), "beats": P(1, 8, 2, "Beats", 1)}),
+    "teleport": ("Teleport", {"length": P(0.2, 3, 1, "Length (s)", 0.01)}),
+    "power_down": ("Power down", {"length": P(0.2, 4, 1.2, "Length (s)", 0.01), "f0": P(200, 4000, 1200, "Start pitch", 10),
+                                  "f1": P(20, 400, 40, "End pitch", 1)}),
+    "scratch": ("Scratch", {"length": P(0.1, 2, 0.4, "Length (s)", 0.01), "rate": P(1, 12, 4, "Speed", 0.1)}),
     "drum": ("Drum hit", {}),
     "tone": ("Tone (instrument)", {"midi": P(24, 96, 72, "Pitch (MIDI)", 1), "length": P(0.05, 3, 0.4, "Length (s)", 0.01)}),
     "sample": ("Recording", {"trim": P(0, 30, 0, "Start in recording (s)", 0.01),
@@ -372,7 +473,8 @@ def catalog():
         "voices": [{"id": k, "label": v[0], "group": v[1], "poly": v[2].endswith("poly"), "params": v[3]}
                    for k, v in VOICES.items()],
         "lines": [{"id": k, "label": v[0], "params": v[1]} for k, v in LINES.items()],
-        "drums": [{"id": k, "label": v[0]} for k, v in DRUMS.items()],
+        "drums": sorted(({"id": k, "label": v[0], "group": drum_group(k)} for k, v in DRUMS.items()),
+                        key=lambda d: DRUM_GROUPS.index(d["group"])),
         "fx": [{"id": k, "label": v[0]} for k, v in FX.items()],
         "modes": sorted(theory.SCALES), "scales": {k: list(v) for k, v in theory.SCALES.items()}, "layers": LAYERS,
         "progressions": sorted(theory.PROGRESSIONS),
@@ -627,6 +729,10 @@ def _compose_part(T, K, song, part, bus, bar_pats, total):
             T.add_full(bus, *instruments.wobble_line(T, ln_notes, prm["rate_steps"], 200, prm["cut1"], prm["q"]))
         elif vid == "fm":
             T.add_full(bus, *instruments.fm_bass_line(T, ln_notes, prm["index"], prm["ratio"], 0.35))
+        elif vid == "analog":
+            T.add_full(bus, *instruments.analog_line(T, ln_notes, prm["cut"], prm["env_amt"], prm["q"], 0.3, prm["decay"]))
+        elif vid == "pulse":
+            T.add_full(bus, *instruments.pulse_line(T, ln_notes, prm["cut"], prm["width"], prm["q"], 0.22))
     elif kind == "audio":
         if not part.get("media"):
             return
@@ -1126,6 +1232,105 @@ def _chord_per_span(song, chords, span):
     return out
 
 
+# ------------------------------------------------------------------ beat ideas
+# (name, lowest bpm, highest bpm, rows): each row is (role, default sound, one-bar 16-step patterns to pick from,
+# gain). The user's own sound for a role is kept; X accent, x soft.
+GROOVES = [
+    ("Boom bap", 80, 100, [("kick", "kick_lofi", ["X.........X.....", "X......x..X.....", "X.x.......X..x.."], 1.0),
+                           ("snare", "snare_lofi", ["....X.......X..."], 0.9),
+                           ("hat", "hat_lofi", ["x.x.x.x.x.x.x.x.", "x.xxx.x.x.x.x.xx"], 0.5)]),
+    ("Lo-fi", 65, 92, [("kick", "kick_lofi", ["X......x..x.....", "X.........X..x..", "X..x......X....."], 1.0),
+                       ("snare", "snare_lofi", ["....X.......X..."], 0.8),
+                       ("hat", "hat_lofi", ["x.xxx.x.x.xxx.x.", "x.x.x.x.x.x.x.x."], 0.45),
+                       ("perc", "rim", ["..........x.....", ".......x......x."], 0.4)]),
+    ("Trap", 125, 160, [("kick", "kick_808", ["X......X..X.....", "X.....X.X.......", "X..X......X....X"], 1.0),
+                        ("snare", "snare_trap", ["........X......."], 0.9),
+                        ("hat", "hat_trap", ["x.x.x.x.x.x.xxxx", "x.x.x.xxx.x.x.x.", "xxx.x.x.x.x.xxxx"], 0.45),
+                        ("ohat", "ohat909", ["..............x."], 0.35)]),
+    ("Drill", 136, 148, [("kick", "kick_808", ["X.........X.....", "X......X...X....", "X.....X.........",], 1.0),
+                         ("snare", "snare_trap", ["........X..x....", "........X....x.."], 0.9),
+                         ("hat", "hat_trap", ["x..x..x.x..x..x.", "x..x..x...x..x.x"], 0.45),
+                         ("perc", "snap", ["....x.......x..."], 0.3)]),
+    ("House", 118, 130, [("kick", "kick_house", ["X...X...X...X..."], 1.0),
+                         ("snare", "clap_room", ["....X.......X..."], 0.7),
+                         ("ohat", "ohat909", ["..x...x...x...x."], 0.45),
+                         ("hat", "hat909", ["x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx"], 0.3),
+                         ("perc", "shaker", [".x.x.x.x.x.x.x.x", "xxxxxxxxxxxxxxxx"], 0.25)]),
+    ("UK garage", 128, 138, [("kick", "kick_house", ["X.........X..x..", "X......X..X....."], 1.0),
+                             ("snare", "snare_trap", ["....X.......X..."], 0.8),
+                             ("hat", "hat909", ["..x...x...x...x.", "..xx..x...xx..x."], 0.45),
+                             ("perc", "shaker", ["x.xxx.xxx.xxx.xx"], 0.25)]),
+    ("Techno", 124, 145, [("kick", "kick_rumble", ["X...X...X...X..."], 1.0),
+                          ("ohat", "ohat909", ["..x...x...x...x."], 0.4),
+                          ("hat", "hat909", ["xxxxxxxxxxxxxxxx", "x.xxx.xxx.xxx.xx"], 0.28),
+                          ("snare", "clap808", ["....x.......x...", "....x.......x..x"], 0.55),
+                          ("perc", "rim", ["...x..x....x..x.", ".x....x...x..x.."], 0.35)]),
+    ("Hardcore", 160, 200, [("kick", "kick_gabber", ["X...X...X...X..."], 1.0),
+                            ("snare", "snare_industrial", ["....X.......X..."], 0.6),
+                            ("ohat", "ohat909", ["..x...x...x...x."], 0.4)]),
+    ("Drum & bass", 160, 180, [("kick", "kick_dnb", ["X.........X.....", "X.........X..x..", "X......X..X.....", "X.X.......X....."], 1.0),
+                               ("snare", "snare_dnb", ["....X.......X...", "....X.......X.x."], 0.9),
+                               ("hat", "hat909", ["x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x.", "..x...x...x...x."], 0.45),
+                               ("ohat", "ride", ["x...x...x...x...", "x.x.x.x.x.x.x.x."], 0.3)]),
+    ("Dubstep", 135, 150, [("kick", "kick_deep", ["X.........X.....", "X.....X........."], 1.0),
+                           ("snare", "snare_acoustic", ["........X......."], 0.9),
+                           ("hat", "hat909", ["x.x.x.x.x.x.x.x.", "x...x.x.x...x.xx"], 0.4),
+                           ("perc", "sub_boom", ["X..............."], 0.6)]),
+    ("Reggaeton", 86, 104, [("kick", "kick_house", ["X...X...X...X..."], 1.0),
+                            ("snare", "snare_trap", ["...X..X....X..X.", "...X..X....X..XX"], 0.75),
+                            ("hat", "hat_acoustic", ["x.x.x.x.x.x.x.x."], 0.4),
+                            ("perc", "timbale", ["..............x.", "..........x...x."], 0.4)]),
+    ("Afrobeat", 96, 122, [("kick", "kick_acoustic", ["X.....X...X..x..", "X......X..X....."], 1.0),
+                           ("snare", "snare_rimshot", ["....x..X....x...", "....X.......x..x"], 0.6),
+                           ("hat", "hat_acoustic", ["x.xxx.xxx.xxx.xx", "x.x.x.x.x.x.x.x."], 0.4),
+                           ("perc", "agogo_hi", ["X.x.x.X.x.x.X.x.", "X..x..x...x.x..."], 0.35),
+                           ("ohat", "cabasa", ["xxxxxxxxxxxxxxxx"], 0.3)]),
+    ("Funk", 92, 118, [("kick", "kick_acoustic", ["X.X.......X..X..", "X..X..X...X.....", "X.........XX...."], 1.0),
+                       ("snare", "snare_acoustic", ["....X..x.x..X...", "....X..x....X.x."], 0.8),
+                       ("hat", "hat_acoustic", ["XxxxXxxxXxxxXxxx", "xxxxxxxxxxxxxxxx"], 0.4),
+                       ("ohat", "ohat_acoustic", ["..............x.", "......x........."], 0.35)]),
+    ("Rock", 96, 150, [("kick", "kick_acoustic", ["X.....X.X.......", "X.......X.X.....", "X.X.....X......."], 1.0),
+                       ("snare", "snare_acoustic", ["....X.......X..."], 0.9),
+                       ("hat", "hat_acoustic", ["x.x.x.x.x.x.x.x."], 0.45),
+                       ("ohat", "crash_dark", ["X..............."], 0.3)]),
+    ("Breakbeat", 120, 140, [("kick", "kick", ["X.........XX....", "X.X.......X.....", "X.........X..x.."], 1.0),
+                             ("snare", "snare_acoustic", ["....X..x.x..X..x", "....X.....X.X...", "....X.......X..."], 0.9),
+                             ("hat", "hat_acoustic", ["x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x."], 0.45)]),
+    ("Synthwave", 88, 120, [("kick", "kick909", ["X.......X.......", "X...X...X...X..."], 1.0),
+                            ("snare", "gated_snare", ["....X.......X..."], 0.85),
+                            ("hat", "hat909", ["x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx"], 0.35),
+                            ("perc", "tom_synth", ["..............X.", "............X.X."], 0.4)]),
+    ("Bossa nova", 110, 150, [("kick", "kick_acoustic", ["X..xX..xX..xX..x"], 0.8),
+                              ("perc", "clave", ["X..X..X...X..X..", "X..X...X..X..X.."], 0.45),
+                              ("hat", "snare_brush", ["xxxxxxxxxxxxxxxx", "x.xxx.xxx.xxx.xx"], 0.35)]),
+    ("Latin", 90, 125, [("kick", "kick_acoustic", ["X.....X.X.......", "X..X....X......."], 0.8),
+                        ("perc", "clave", ["X..X..X...X.X...", "..X.X...X..X..X."], 0.45),
+                        ("snare", "timbale", ["....x......xX...", "....X..x....x..x"], 0.5),
+                        ("hat", "cabasa", ["x.xxx.xxx.xxx.xx"], 0.35),
+                        ("ohat", "bongo_hi", [".x.x.xx..x.x.xx.", "x.x.x.x.xx.x.x.x"], 0.4)]),
+    ("Hip hop", 85, 100, [("kick", "kick_808", ["X......X..X.....", "X.....X...X.X..."], 1.0),
+                          ("snare", "clap_room", ["....X.......X..."], 0.8),
+                          ("hat", "hat909", ["x.x.x.x.x.x.x.x.", "x.x.x.x.x.xxx.x."], 0.4),
+                          ("perc", "scratch", ["..............X.", "......X........."], 0.45)]),
+    ("Halftime", 60, 90, [("kick", "kick_deep", ["X.......X.......", "X......X..X....."], 1.0),
+                          ("snare", "snare_acoustic", ["........X......."], 0.85),
+                          ("hat", "hat_acoustic", ["x.x.x.x.x.x.x.x."], 0.4),
+                          ("perc", "tambourine", ["....x.......x..."], 0.35)]),
+]
+
+def drum_role(sid):
+    """What part of a beat a drum sound plays: kick, snare, hat, ohat (open hats, rides, crashes) or perc."""
+    if sid.startswith("kick") or sid == "hard_kick":
+        return "kick"
+    if sid.startswith(("ohat", "ride", "crash")) or sid in ("splash", "china"):
+        return "ohat"
+    if "hat" in sid:
+        return "hat"
+    if sid.startswith(("snare", "clap")) or sid == "gated_snare":
+        return "snare"
+    return "perc"
+
+
 def suggest(song_json, part_id, kind, variation=0):
     """kind: chords | bass | melody | beat. Returns JSON of the new content for the part: {"notes": [...]} or
     {"rows": [...]}. Each variation number gives a different idea; the project's seed makes them its own."""
@@ -1214,47 +1419,39 @@ def suggest(song_json, part_id, kind, variation=0):
     if kind == "beat":
         bpm = float(song["bpm"])
         rows = content(part).get("rows") or []
-        sounds = [r["sound"] for r in rows]
+        fits = [g for g in GROOVES if g[1] <= bpm <= g[2]]
+        if not fits:  # outside every range: the grooves whose range is nearest
+            dist = lambda g: min(abs(bpm - g[1]), abs(bpm - g[2]))
+            best = min(dist(g) for g in GROOVES)
+            fits = [g for g in GROOVES if dist(g) <= best + 10]
+        # each new idea moves on to the next groove that suits the tempo, from a starting point set by the project
+        first = int(np.random.default_rng([int(song.get("seed", 1)), _crc(part_id)]).integers(len(fits)))
+        name, _, _, spec = fits[(first + int(variation)) % len(fits)]
+        used = set()
 
-        def pick(role, default):
-            for s in sounds:
-                if role in s:
-                    return s
+        def sound_for(role, default):
+            for r in rows:  # the user's own sound for this role wins
+                if not r.get("media") and r["sound"] not in used and drum_role(r["sound"]) == role:
+                    return r["sound"]
             return default
-        kick, snare = pick("kick", "kick"), pick("snare", pick("clap", "snare"))
-        hat, ohat = pick("hat", "hat"), pick("ohat", "ohat")
-        if bpm >= 150:
-            kp = [str(rng.choice(["X.........X.....", "X.........X..x..", "X......X..X.....", "X.X.......X....."]))]
-            sp = "....X.......X..."
-            hp = str(rng.choice(["x.x.x.x.x.x.x.x.", "x.xxx.x.x.xxx.x.", "..x...x...x...x."]))
-        elif bpm >= 112:
-            four = rng.random() < 0.65
-            kp = ["X...X...X...X..."] if four else [str(rng.choice(["X.....X...X.....", "X..X......X.X..."]))]
-            sp = "....X.......X..."
-            hp = str(rng.choice(["..x...x...x...x.", "x.x.x.x.x.x.x.x.", "xxxxxxxxxxxxxxxx"]))
-        else:
-            kp = [str(rng.choice(["X.......X.X.....", "X..X....X.......", "X......X..X....."]))]
-            sp = str(rng.choice(["....X.......X...", "........X......."]))
-            hp = str(rng.choice(["x.x.x.x.x.x.x.x.", "x.xxx.x.x.x.xxx."]))
-        out = []
-        for i in range(bars):
-            out.append(theory.mutate(kp[0], rng, 0.08).replace("o", "x"))
-        kick_pat = "".join(out)
-        snare_pat = "".join(sp if not (i == bars - 1 and bars > 1 and rng.random() < 0.6) else
-                            sp[:12] + str(rng.choice(["X.xX", "xxXX", "..xX"])) for i in range(bars))
-        hat_pat = "".join(theory.mutate(hp, rng, 0.12).replace("o", "x") for _ in range(bars))
-        new = [{"sound": kick, "pattern": kick_pat, "gain": 1.0}, {"sound": snare, "pattern": snare_pat, "gain": 0.9},
-               {"sound": hat, "pattern": hat_pat, "gain": 0.5}]
-        if rng.random() < 0.6:
-            new.append({"sound": ohat, "pattern": theory.euclid(int(rng.integers(2, 5)), 16,
-                                                                int(rng.integers(0, 4))) * bars, "gain": 0.4})
-        keep = [r for r in rows if r["sound"] not in {x["sound"] for x in new}]
-        for r in keep:  # extra sounds of the user's get a euclidean pattern
-            r = dict(r)
-            r["pattern"] = theory.euclid(int(rng.integers(2, 6)), 16, int(rng.integers(0, 8))) * bars
-            new.append(r)
-        return json.dumps({"rows": new, "idea": "Beat for " + ("fast tempos" if bpm >= 150 else
-                                                                 "mid tempos" if bpm >= 112 else "slow tempos")})
+        new = []
+        for role, default, pats, gain in spec:
+            snd = sound_for(role, default)
+            used.add(snd)
+            pat = str(rng.choice(pats))
+            if role in ("kick", "hat"):
+                bar_pats = [theory.mutate(pat, rng, 0.06 if role == "kick" else 0.1).replace("o", "x") for _ in range(bars)]
+            else:
+                bar_pats = [pat] * bars
+            if role == "snare" and bars > 1 and rng.random() < 0.6:  # a fill into the next loop
+                bar_pats[-1] = pat[:12] + str(rng.choice(["X.xX", "xxXX", "..xX", ".xXX"]))
+            new.append({"sound": snd, "pattern": "".join(bar_pats), "gain": gain})
+        for r in rows:  # the user's other sounds get a euclidean pattern
+            if r.get("media") or r["sound"] not in used:
+                r = dict(r)
+                r["pattern"] = theory.euclid(int(rng.integers(2, 6)), 16, int(rng.integers(0, 8))) * bars
+                new.append(r)
+        return json.dumps({"rows": new, "idea": "Groove: " + name})
     raise ValueError(f"unknown idea kind {kind!r}")
 
 
@@ -1394,6 +1591,28 @@ def _sfx_layer(K, layer, song):
         return K.downlifter(prm["length"])
     if t == "crash":
         return K.crash(prm["length"])
+    if t == "coin":
+        return K.coin(prm["f"], prm["length"])
+    if t == "jump":
+        return K.jump(prm["f0"], prm["f1"], prm["length"])
+    if t == "blip":
+        return K.blip(prm["f"], prm["length"])
+    if t == "alarm":
+        return K.alarm(prm["f"], prm["rate"], prm["length"])
+    if t == "quake":
+        return K.quake(prm["length"], prm["cut"])
+    if t == "sparkle":
+        return K.sparkle(prm["length"], prm["density"], prm["top"])
+    if t == "glitch":
+        return K.glitch(prm["length"])
+    if t == "heartbeat":
+        return K.heartbeat(prm["bpm"], prm["beats"])
+    if t == "teleport":
+        return K.teleport(prm["length"])
+    if t == "power_down":
+        return toolkit.pitch_dive(K, prm["length"], prm["f0"], prm["f1"])
+    if t == "scratch":
+        return K.scratch(prm["length"], prm["rate"])
     if t == "sample":
         x = MEDIA.get(layer.get("media"))
         if x is None:

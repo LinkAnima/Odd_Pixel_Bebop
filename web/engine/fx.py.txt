@@ -355,30 +355,41 @@ def phaser(L, R, rate=0.25, stages=6, lo=300, hi=3000, fb=0.4, mix=0.5):
     out = []
     for x, ph in ((L, 0), (R, np.pi / 2)):
         fc = lo * (hi / lo) ** (0.5 + 0.5 * np.sin(2 * np.pi * r * t + ph))
-
-        def proc(z, fcz):
-            y = z.copy()
-            for _ in range(stages):
-                y = _ap_tv(y, fcz)
-            return y
         pre = int(0.25 * SR)
         z = np.concatenate([x[-pre:], x])
         fz = np.concatenate([fc[-pre:], fc])
-        wet = proc(z, fz)[pre:]
-        wet = wet + fb * proc(wet, fc) * 0.5 if fb else wet
+        # the sweep, then (for feedback) the same sweep again on its output; both start in the pre-roll
+        outs = _ap_chain(z, fz, stages, 2 if fb else 1)
+        wet = outs[0][pre:]
+        if fb:
+            wet = wet + fb * outs[1][pre:] * 0.5
         out.append(x * (1 - mix) + (x + wet) * 0.5 * mix)
     return out[0], out[1]
 
 
-def _ap_tv(x, fc, block=64):
+def _ap_chain(x, fc, stages, groups=1, block=64):
+    """`groups` runs of `stages` identical time-varying all-passes in series, coefficients updated every `block`
+    samples. Returns the output after each run. All the stages of a run share one sosfilt call per block, and the
+    coefficients for every block are worked out at once, so this is many times faster than one stage at a time."""
     n = len(x)
-    y = np.empty(n)
-    zi = np.zeros((1, 2))
-    for a in range(0, n, block):
-        b, aa = rbj_eq("allpass", float(fc[a]), 0, 0.7)
-        sos = np.array([[b[0], b[1], b[2], 1.0, aa[1], aa[2]]])
-        y[a:a + block], zi = sosfilt(sos, x[a:a + block], zi=zi)
-    return y
+    idx = np.arange(0, n, block)
+    w0 = 2 * np.pi * np.clip(fc[idx], 20.0, SR * 0.45) / SR
+    al = np.sin(w0) / (2 * 0.7)  # RBJ all-pass, Q 0.7 (as rbj_eq), normalised so a0 == 1
+    k0 = (1 - al) / (1 + al)
+    k1 = -2 * np.cos(w0) / (1 + al)
+    sos = np.zeros((stages, 6))
+    sos[:, 2] = 1.0
+    sos[:, 3] = 1.0
+    outs = [np.empty(n) for _ in range(groups)]
+    zis = [np.zeros((stages, 2)) for _ in range(groups)]
+    for j, a in enumerate(idx):
+        sos[:, 0] = sos[:, 5] = k0[j]
+        sos[:, 1] = sos[:, 4] = k1[j]
+        seg = x[a:a + block]
+        for g in range(groups):
+            seg, zis[g] = sosfilt(sos, seg, zi=zis[g])
+            outs[g][a:a + block] = seg
+    return outs
 
 
 def autopan(L, R, T, beats=1.0, depth=0.8, shape="sine"):

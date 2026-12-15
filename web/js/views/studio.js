@@ -91,7 +91,7 @@
     (c.rows || []).forEach((r, ri) => {
       h += '<div class="dgrid"><div class="rowh"><select data-rowsound="' + ri + '" aria-label="Sound for row ' + (ri + 1) + '">' +
         (r.media ? '<option value="__cur" selected>● ' + esc(r.media_name || "Recording") + "</option>" : "") +
-        (A.cat ? A.cat.drums : [{ id: r.sound, label: r.sound }]).map((d) => "<option value=" + d.id + (!r.media && d.id === r.sound ? " selected" : "") + ">" + esc(d.label) + "</option>").join("") +
+        A.drumOptions(r.media ? null : r.sound, r.sound) +
         '<option value="__rec">Your recording…</option></select>' + (r.media ? '<button class="x" data-recset="' + ri + '" aria-label="Recording settings" title="Start, length, pitch">⚙</button>' : "") + '<input type="range" class="rowvol" data-rowgain="' + ri + '" min="0" max="1.5" step="0.01" value="' + (r.gain ?? 1) + '" aria-label="Row level"><button class="x" data-rowdel="' + ri + '" aria-label="Remove row">✕</button></div>';
       for (let i = 0; i < spb; i++) { const ch = r.pattern[st0 + i] || "."; const cls = ch === "X" ? " X" : ch === "x" ? " x" : "";
         h += '<button class="cell' + (beat.has(i) ? " beat" : "") + cls + '" data-s="' + i + '" data-r="' + ri + '" aria-label="' + esc(r.sound) + " step " + (i + 1) + '" aria-pressed="' + (ch !== ".") + '"></button>'; }

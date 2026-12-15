@@ -35,6 +35,11 @@ The same interface and the same engine run in two places:
     `metadata.csv` for library tools.
   - **Your presets**: save a sound effect (with its recordings) or a part's instrument and reuse it in any project.
     Presets are only used when you pick one: new projects still start from a clean slate.
+  - **Sound library**: 80 drum sounds in groups (kicks, snares and claps, hats and cymbals, toms, world percussion,
+    electronic one-shots), 56 instruments (synths, keys, organ, plucked strings, winds, pads), 7 bass-line voices,
+    25 sound-effect sources with ready-made recipes (coin, jump, menu, level up, teleport, alarm...), and
+    *Suggest a beat* picks from 20 genre grooves (boom bap, trap, drill, house, UK garage, techno, reggaeton,
+    afrobeat, funk, rock, bossa nova, drum & bass and more) that suit the tempo. 14 genre examples.
 - **Game engine packs**: Godot (`OddPixelMusic.gd`: layers, intensity, cues, variation sets, and section control:
   `go_to_section("boss")`, `next_section()`, `loop_section("calm")`, which jump on the next bar), Unity
   (`OddPixelMusic.cs`, the same features with sample-accurate scheduling) and Unreal (WAVs plus DataTable CSVs).

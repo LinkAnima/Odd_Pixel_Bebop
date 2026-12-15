@@ -483,6 +483,742 @@ def fm_bass_line(T, notes, index=2.5, ratio=1.0, gain=0.35, drive=1.4):
     return y, y
 
 
+# ================================================================== v7 expansion
+# More drums (acoustic kit, lo-fi, hardcore, world percussion, electronic one-shots), plucked strings built on a
+# Karplus-Strong string model, organ, winds, new pads, two bass-line voices and game sound-effect sources.
+
+def _norm(x, peak=0.9):
+    m = float(np.abs(x).max()) if len(x) else 0.0
+    return x / m * peak if m > 1e-9 else x
+
+
+def _sweep(f):
+    """Sine whose frequency follows the per-sample array f (phase-continuous)."""
+    return np.sin(TAU * np.cumsum(f) / SR)
+
+
+def _fit_len(x, n):
+    out = np.zeros(n)
+    m = min(n, len(x))
+    out[:m] = x[:m]
+    return out
+
+
+def _ks(rng, f, length, decay=1.5, bright=0.6, pick=0.0):
+    """Karplus-Strong string: a noise burst circulating in a tuned, damped delay loop. Computed one period at a
+    time with numpy (every tap of the loop is at least one period back), tuned to a fraction of a sample.
+    decay: seconds to fall 60 dB; bright 0..1: how bright the pluck is; pick 0..0.5: pluck position (a comb)."""
+    n = max(int(length * SR), 1)
+    period = SR / float(f)
+    d0 = max(int(np.floor(period - 0.5)), 2)
+    fr = min(max(period - 0.5 - d0, 0.0), 1.0)
+    w0, w1, w2 = 0.5 * (1 - fr), 0.5, 0.5 * fr  # averaging lowpass x linear fractional delay
+    g = float(np.exp(-6.9 / (float(f) * max(decay, 0.02))))
+    burst = rng.uniform(-1, 1, d0)
+    if d0 > 16:
+        burst = lp(burst, 300 + 12000 * bright)
+    if pick > 0:
+        burst = burst - np.roll(burst, max(1, int(pick * d0)))
+    pad = d0 + 2
+    y = np.zeros(n + pad)
+    m0 = min(d0, n)
+    y[pad:pad + m0] = burst[:m0]
+    k, end = pad + d0, n + pad
+    while k < end:
+        e = min(k + d0, end)
+        m = e - k
+        y[k:e] = g * (w0 * y[k - d0:k - d0 + m] + w1 * y[k - d0 - 1:k - d0 - 1 + m] + w2 * y[k - d0 - 2:k - d0 - 2 + m])
+        k = e
+    return _norm(hp(y[pad:], 25), 1.0)
+
+
+# ------------------------------------------------------------------ kicks
+
+def kick_house(self, tone=52, decay=5.5, click=0.35, length=0.5):
+    """Round house kick: a longer body than a 909, soft-knee drive and a short click."""
+    t = _t(length)
+    body = _sweep(tone * (1 + 1.8 * np.exp(-t * 38) + 0.3 * np.exp(-t * 8))) * np.exp(-t * decay)
+    tr = bp(self.nz(len(t)), 2000, 8000) * np.exp(-t * 500) * click
+    return _fade(np.tanh((body + tr) * 1.8) / np.tanh(1.8) * 0.95)
+
+
+def kick_acoustic(self, tone=58, length=0.45):
+    """Acoustic bass drum: felt beater, two shell modes and a breath of air from the port."""
+    t = _t(length)
+    f = tone * (1 + 0.5 * np.exp(-t * 30))
+    shell = _sweep(f) * np.exp(-t * 9) + 0.3 * _sweep(f * 1.6) * np.exp(-t * 16)
+    beater = bp(self.nz(len(t)), 1000, 5000) * np.exp(-t * 220) * 0.5
+    air = lp(self.nz(len(t)), 400) * np.exp(-t * 12) * 0.5
+    return _fade(np.tanh((shell + beater + air) * 1.3) * 0.85)
+
+
+def kick_lofi(self, tone=50, length=0.45):
+    """Dusty sampler kick: soft attack, rounded top and a little bit-depth grit."""
+    t = _t(length)
+    body = _sweep(tone + 70 * np.exp(-t * 28)) * np.exp(-t * 8)
+    x = np.tanh(body * 1.6 + hp(self.nz(len(t)), 1500) * np.exp(-t * 300) * 0.2)
+    x = np.round(lp(x, 1400) * 64) / 64
+    return _fade(_norm(x, 0.85))
+
+
+def kick_gabber(self, tone=55, drive=10.0, length=0.45):
+    """Hardcore 'gabber' kick: a pitched sine driven into heavy distortion."""
+    t = _t(length)
+    x = np.tanh(_sweep(tone + 400 * np.exp(-t * 35)) * drive * np.exp(-t * 2.5)) * np.exp(-t * 5)
+    x = bp(x, 45, 7000) + hp(self.nz(len(t)), 3000) * np.exp(-t * 250) * 0.3
+    return _fade(_norm(np.tanh(x * 1.5), 0.9))
+
+
+def kick_rumble(self, tone=48, length=0.9):
+    """Techno kick with a dark, distorted reverb rumble behind it."""
+    from scipy.signal import fftconvolve
+    k = self.kick(tone, 110, 8, 1.8, 0.3, 0.4)
+    m = int(length * SR)
+    tt = np.arange(m) / SR
+    y = fftconvolve(k, self.nz(m) * np.exp(-tt * 5))[:m]
+    y = lp(y, 160, 4)
+    y = np.tanh(y / (np.abs(y).max() + 1e-9) * 3) * np.minimum(tt / 0.06, 1) * np.exp(-tt * 4)
+    out = y * 0.55
+    out[:min(len(k), m)] += k[:m]
+    return _fade(_norm(out, 0.92), 20)
+
+
+def kick_deep(self, tone=42, length=1.0):
+    """Deep, long sine kick for slow and half-time music (ambient, dub, dubstep)."""
+    t = _t(length)
+    x = _sweep(tone * (1 + 2.2 * np.exp(-t * 30))) * np.exp(-t * 3.2)
+    x += hp(self.nz(len(t)), 2500) * np.exp(-t * 400) * 0.15
+    return _fade(np.tanh(x * 1.4) / np.tanh(1.4) * 0.95, 20)
+
+
+# ------------------------------------------------------------------ snares & claps
+
+def snare_acoustic(self, tone=200, wires=0.8, length=0.4):
+    """Acoustic snare: stick crack, two head modes, snare wires and a short room."""
+    t = _t(length)
+    head = (_sweep(tone * (1 + 0.15 * np.exp(-t * 50))) + 0.6 * np.sin(TAU * tone * 1.59 * t)) * np.exp(-t * 24) * 0.5
+    stick = bp(self.nz(len(t)), 3000, 12000) * np.exp(-t * 400) * 0.6
+    wire = bp(self.nz(len(t)), 2500, 11000) * np.exp(-t * 15) * wires * 0.7
+    room = lp(self.nz(len(t)), 4000) * np.exp(-t * 10) * 0.08
+    return _fade(np.tanh((head + stick + wire + room) * 1.5) * 0.55)
+
+
+def snare_piccolo(self, tone=330, length=0.25):
+    """Piccolo snare: high, tight and cutting."""
+    t = _t(length)
+    head = np.sin(TAU * tone * t) * np.exp(-t * 35) * 0.5 + 0.3 * np.sin(TAU * tone * 1.7 * t) * np.exp(-t * 45)
+    wire = bp(self.nz(len(t)), 4000, 14000) * np.exp(-t * 26) * 0.7
+    return _fade(np.tanh((head + wire) * 1.6) * 0.5)
+
+
+def snare_brush(self, length=0.4):
+    """Brush on a snare: a soft swish instead of a crack."""
+    t = _t(length)
+    env = np.minimum(t / 0.012, 1) * np.exp(-t * 9)
+    x = bp(self.nz(len(t)), 1800, 9000) * env * 0.55 + np.sin(TAU * 190 * t) * np.exp(-t * 30) * 0.12
+    return _fade(x * 0.6)
+
+
+def snare_lofi(self, length=0.3):
+    """Sampled-off-vinyl snare: dull top, crunchy bit depth."""
+    x = self.snare(200, 15, 9000, 0.5, length)
+    x = np.round(lp(x, 3800) * 40) / 40
+    return _fade(_norm(x, 0.5))
+
+
+def snare_rimshot(self, tone=210, length=0.35):
+    """Rimshot: stick on head and rim at once, a loud ringing crack."""
+    t = _t(length)
+    x = snare_acoustic(self, tone, 0.6, length) * 1.2
+    ring = (np.sin(TAU * 950 * t) + 0.6 * np.sin(TAU * 1530 * t)) * np.exp(-t * 28) * 0.25
+    crack = hp(self.nz(len(t)), 5000) * np.exp(-t * 300) * 0.6
+    return _fade(np.tanh(x + ring + crack) * 0.6)
+
+
+def snare_trap(self, length=0.4):
+    """Trap snare: a tight snare layered with a clap."""
+    out = clap808(self, length) * 1.1
+    s = snare909(self, 205, 0.6, 0.3)
+    out[:len(s)] += s[:len(out)] * 0.8
+    return _fade(np.tanh(out * 1.3) * 0.6)
+
+
+def snare_industrial(self, length=0.35):
+    """Industrial snare: overdriven and bit-crushed."""
+    x = np.tanh(self.snare(170, 10, 12000, 0.6, length) * 6)
+    x = np.round(x * 12) / 12
+    return _fade(_norm(bp(x, 150, 12000), 0.55))
+
+
+def snare_reverse(self, length=0.8):
+    """Reversed snare with its reverb: swells up and stops dead `length` seconds after it starts."""
+    t = _t(length)
+    s = _fit_len(snare_acoustic(self), len(t))
+    tail = bp(self.nz(len(t)), 600, 9000) * np.exp(-t * 4.5) * 0.25
+    return _fade(_norm((s + tail)[::-1].copy(), 0.55), 2)
+
+
+def clap_room(self, length=0.7):
+    """Hand clap in a room: the clap plus a short, bright reflection tail."""
+    t = _t(length)
+    c = _fit_len(self.clap(), len(t))
+    room = bp(self.nz(len(t)), 700, 6000) * np.exp(-t * 6) * np.minimum(t / 0.02, 1) * 0.12
+    return _fade(c + room, 20)
+
+
+# ------------------------------------------------------------------ hats & cymbals
+
+def _metal(t, base=1.0):
+    fr = (205.3, 304.4, 369.6, 522.7, 540.0, 800.0)
+    return sum(wave(f * base * t + 0.17 * i, "square") for i, f in enumerate(fr)) / 6
+
+
+def hat_acoustic(self, length=0.1, decay=45):
+    """Closed acoustic hi-hat: two plates chick together, with more body than a drum-machine hat."""
+    t = _t(length)
+    x = bp(_metal(t, 2.3), 5000, 14000) * 0.7 + bp(self.nz(len(t)), 5000, 15000) * 0.5
+    x = x * np.exp(-t * decay) + bp(self.nz(len(t)), 2000, 6000) * np.exp(-t * 250) * 0.3
+    return _fade(x * 0.2)
+
+
+def ohat_acoustic(self, length=0.7):
+    t = _t(length)
+    x = bp(_metal(t, 2.3), 4500, 14000) * 0.7 + bp(self.nz(len(t)), 5000, 15000) * 0.5
+    return _fade(x * np.exp(-t * 5) * np.minimum(t / 0.002, 1) * 0.18, 20)
+
+
+def hat_pedal(self, length=0.08):
+    """Foot hi-hat 'chick': the plates closing, lower and shorter than a stick hit."""
+    t = _t(length)
+    x = bp(_metal(t, 1.6), 3000, 9000) * 0.6 + bp(self.nz(len(t)), 3000, 9000) * 0.4
+    return _fade(x * np.minimum(t / 0.004, 1) * np.exp(-t * 70) * 0.22)
+
+
+def hat_lofi(self, length=0.06):
+    t = _t(length)
+    x = bp(self.nz(len(t)), 4000, 7500, 4) * np.exp(-t * 60)
+    return _fade(np.round(x * 24) / 24 * 0.2)
+
+
+def ride_bell(self, length=1.2):
+    """The bell of a ride cymbal: a clear, ringing ping."""
+    t = _t(length)
+    x = sum(a * np.sin(TAU * f * t) for f, a in ((812, 1), (1884, 0.7), (2772, 0.5), (4037, 0.35)))
+    x = x * np.exp(-t * 3.5) * 0.12 + hp(self.nz(len(t)), 6000) * np.exp(-t * 30) * 0.05
+    return _fade(x, 20)
+
+
+def splash(self, length=1.0):
+    t = _t(length)
+    x = hp(self.nz(len(t)), 4500, 2) * 0.8 + hp(_metal(t, 3.1), 5000) * 0.4
+    return _fade(x * np.exp(-t * 4.5) * np.minimum(t / 0.002, 1) * 0.25, 20)
+
+
+def china(self, length=1.6):
+    """China cymbal: a trashy, honking crash."""
+    t = _t(length)
+    x = bp(self.nz(len(t)), 1500, 9000) * 0.7 + bp(_metal(t, 1.2) * _metal(t, 2.9), 1200, 8000) * 0.8
+    return _fade(np.tanh(x * 1.5) * np.exp(-t * 2.8) * 0.25, 30)
+
+
+def crash_dark(self, length=2.8):
+    t = _t(length)
+    x = bp(self.nz(len(t)), 2500, 8000) + bp(_metal(t, 1.9), 3000, 9000) * 0.5
+    return _fade(x * np.exp(-t * 1.6) * np.minimum(t / 0.003, 1) * 0.25, 40)
+
+
+# ------------------------------------------------------------------ toms
+
+def tom_acoustic(self, f=110, length=0.7):
+    t = _t(length)
+    body = _sweep(f * (1 + 0.25 * np.exp(-t * 18))) * np.exp(-t * 6) + 0.3 * np.sin(TAU * f * 1.5 * t) * np.exp(-t * 12)
+    stick = bp(self.nz(len(t)), 1500, 7000) * np.exp(-t * 200) * 0.4
+    return _fade(np.tanh((body + stick) * 1.5) * 0.6, 15)
+
+
+def tom_808(self, f=95, length=0.8):
+    t = _t(length)
+    x = _sweep(f * (1 + 0.35 * np.exp(-t * 10))) * np.exp(-t * 4.5)
+    return _fade(x * np.minimum(t / 0.002, 1) * 0.65, 15)
+
+
+def tom_synth(self, f=140, length=0.6):
+    """80s drum-synth tom: a fast downward sweep with a little noise."""
+    t = _t(length)
+    x = _sweep(f * (1 + 1.4 * np.exp(-t * 9))) * np.exp(-t * 5.5)
+    x += bp(self.nz(len(t)), 800, 6000) * np.exp(-t * 30) * 0.15
+    return _fade(np.tanh(x * 1.4) * 0.6, 15)
+
+
+# ------------------------------------------------------------------ percussion
+
+def cowbell808(self, length=0.4):
+    t = _t(length)
+    x = bp(wave(540 * t, "square") * 0.6 + wave(800 * t, "square") * 0.4, 500, 3500)
+    return _fade(x * (np.exp(-t * 40) * 0.6 + np.exp(-t * 9) * 0.4) * 0.3)
+
+
+def clave(self, length=0.12):
+    t = _t(length)
+    return _fade(np.sin(TAU * 2500 * t) * np.exp(-t * 45) * np.minimum(t / 0.0005, 1) * 0.4)
+
+
+def woodblock(self, f=900, length=0.15):
+    t = _t(length)
+    x = np.sin(TAU * f * t) + 0.5 * np.sin(TAU * f * 2.7 * t) * np.exp(-t * 20)
+    x += bp(self.nz(len(t)), 1000, 6000) * np.exp(-t * 400) * 0.4
+    return _fade(x * np.exp(-t * 35) * 0.35)
+
+
+def tambourine(self, length=0.35):
+    """Tambourine: a hand slap and a jangle of small jingles."""
+    t = _t(length)
+    jing = bp(self.nz(len(t)), 6000, 15000) * 0.6
+    ring = sum(np.sin(TAU * f * t + i) for i, f in enumerate((5200, 6900, 8400, 10300))) * 0.12
+    env = np.zeros(len(t))
+    for d, g in ((0, 1.0), (0.012, 0.6), (0.026, 0.35)):
+        k = int(d * SR)
+        env[k:] += np.exp(-t[:len(t) - k] * 18) * g
+    return _fade((jing + ring) * env * 0.22)
+
+
+def cabasa(self, length=0.12):
+    t = _t(length)
+    return _fade(hp(self.nz(len(t)), 6000) * np.minimum(t / 0.012, 1) * np.exp(-t * 35) * 0.2)
+
+
+def triangle(self, length=1.8):
+    t = _t(length)
+    x = sum(a * np.sin(TAU * 1280 * h * t) for h, a in ((1, 1), (2.03, 0.5), (3.05, 0.35), (4.1, 0.25), (5.2, 0.15)))
+    return _fade(x * np.exp(-t * 2.2) * np.minimum(t / 0.0008, 1) * 0.12, 40)
+
+
+def bongo(self, f=400, length=0.25):
+    t = _t(length)
+    body = _sweep(f * (1 + 0.2 * np.exp(-t * 40))) * np.exp(-t * 18)
+    slap = bp(self.nz(len(t)), 1500, 7000) * np.exp(-t * 150) * 0.35
+    return _fade(np.tanh((body + slap) * 1.4) * 0.45)
+
+
+def timbale(self, f=520, length=0.6):
+    t = _t(length)
+    x = np.sin(TAU * f * t) * np.exp(-t * 7) + 0.4 * np.sin(TAU * f * 1.63 * t) * np.exp(-t * 10)
+    x += hp(self.nz(len(t)), 3000) * np.exp(-t * 60) * 0.4
+    return _fade(np.tanh(x * 1.2) * 0.4, 15)
+
+
+def agogo(self, f=880, length=0.5):
+    t = _t(length)
+    x = np.sin(TAU * f * t) + 0.45 * np.sin(TAU * f * 2.63 * t) * np.exp(-t * 8)
+    return _fade(x * np.exp(-t * 7) * np.minimum(t / 0.0005, 1) * 0.3, 15)
+
+
+def guiro(self, length=0.22, teeth=14):
+    """Guiro scrape: a quick run of tiny ridged clicks."""
+    n = max(int(length * SR), 1)
+    tick = np.zeros(n)
+    for i in range(teeth):
+        k = int(i / teeth * length * 0.85 * SR)
+        if k < n:
+            tick[k] = 0.6 + 0.4 * np.sin(np.pi * i / teeth)
+    bl = int(0.003 * SR)
+    burst = self.nz(bl) * np.exp(-np.arange(bl) / (0.0008 * SR))
+    return _fade(_norm(bp(np.convolve(tick, burst)[:n], 1800, 6500), 0.35))
+
+
+def cajon_bass(self, length=0.4):
+    t = _t(length)
+    x = _sweep(85 * (1 + 0.3 * np.exp(-t * 30))) * np.exp(-t * 11) + lp(self.nz(len(t)), 300) * np.exp(-t * 25) * 0.8
+    return _fade(np.tanh(x * 1.6) * 0.75)
+
+
+def cajon_slap(self, length=0.25):
+    t = _t(length)
+    x = np.sin(TAU * 220 * t) * np.exp(-t * 30) * 0.4 + bp(self.nz(len(t)), 1200, 8000) * np.exp(-t * 35) * 0.7
+    x += bp(self.nz(len(t)), 2000, 6000) * np.exp(-t * 15) * 0.25  # the wires inside the box
+    return _fade(np.tanh(x * 1.3) * 0.5)
+
+
+def castanet(self, length=0.08):
+    t = _t(length)
+    e = np.exp(-t * 120)
+    k = int(0.018 * SR)
+    e[k:] += np.exp(-t[:len(t) - k] * 120) * 0.7
+    return _fade((np.sin(TAU * 2300 * t) * 0.5 + bp(self.nz(len(t)), 2000, 8000) * 0.6) * e * 0.35)
+
+
+def stomp(self, length=0.35):
+    """Foot stomp on a wooden floor: a low thud and a board knock."""
+    t = _t(length)
+    x = _sweep(70 * (1 + 0.6 * np.exp(-t * 40))) * np.exp(-t * 14) + lp(self.nz(len(t)), 500) * np.exp(-t * 30)
+    x += bp(self.nz(len(t)), 600, 2500) * np.exp(-t * 90) * 0.3
+    return _fade(np.tanh(x * 1.5) * 0.75)
+
+
+# ------------------------------------------------------------------ electronic one-shots
+
+def blip(self, f=1800, length=0.07):
+    t = _t(length)
+    x = _sweep(f * (1 + 0.5 * np.exp(-t * 80))) * 0.7 + 0.3 * wave(f * 2 * t, "tri")
+    return _fade(x * np.exp(-t * 40) * np.minimum(t / 0.0005, 1) * 0.3)
+
+
+def glitch(self, length=0.14):
+    """Stuttered digital glitch: random slices of crushed tone and noise (seeded, so it repeats exactly)."""
+    n = max(int(length * SR), 1)
+    out = np.zeros(n)
+    pos = 0
+    while pos < n:
+        e = min(pos + int(float(self.rng.choice([0.004, 0.008, 0.012, 0.02])) * SR), n)
+        m = e - pos
+        kind = int(self.rng.integers(3))
+        if kind == 0:
+            seg = wave(float(self.rng.uniform(200, 4000)) * np.arange(m) / SR, "square")
+        elif kind == 1:
+            seg = self.nz(m) * 0.7
+        else:
+            seg = np.zeros(m)
+        out[pos:e] = seg * float(self.rng.uniform(0.4, 1.0))
+        pos = e
+    return _fade(lp(np.round(out * 6) / 6, 9000) * 0.3)
+
+
+def sub_boom(self, root_midi, length=1.6):
+    """Sub boom tuned to the key: a clean, falling sine hit for drops and impacts."""
+    t = _t(length)
+    x = _sweep(float(hz(root_midi)) * (1 + np.exp(-t * 12))) * np.exp(-t * 1.8) * np.minimum(t / 0.004, 1)
+    return _fade(np.tanh(x * 1.3) / np.tanh(1.3) * 0.85, 30)
+
+
+def scratch(self, length=0.4, rate=4.0):
+    """Turntable scratch: a vocal 'ah' dragged back and forth under the needle, with crossfader cuts."""
+    src = vocal_chop(self, 57, 0.5, "ah", "oh", 0.5, 0.0)
+    t = _t(length)
+    pos = 0.2 - 0.13 * np.cos(TAU * rate * t)
+    y = np.interp(pos * SR, np.arange(len(src)), src)
+    y *= np.clip(np.abs(np.sin(TAU * rate * t)) * 1.6, 0, 1)  # silent where the record turns round
+    y *= np.clip((np.sin(TAU * rate * 2 * t) + 0.4) * 8, 0, 1)
+    return _fade(_norm(y, 0.5))
+
+
+# ------------------------------------------------------------------ plucked strings (string model)
+
+def pluck_bass(self, midi, length, bright=0.45, decay=1.4):
+    """Picked electric bass: round string tone with a clear pick attack."""
+    t = _t(length)
+    f = float(hz(midi))
+    y = lp(_ks(self.rng, f, length, decay, bright, 0.18), 900 + 4000 * bright)
+    y += 0.35 * np.sin(TAU * f * t) * np.exp(-t / max(decay, 0.1))
+    return _fade(np.tanh(y * 1.2) * adsr(len(t), 0.001, 0.05, 1, 0.03) * 0.42)
+
+
+def upright_bass(self, midi, length, decay=1.0):
+    """Upright (double) bass: a soft, woody pluck."""
+    t = _t(length)
+    f = float(hz(midi))
+    y = lp(_ks(self.rng, f, length, decay, 0.25, 0.3), 1200) + 0.45 * np.sin(TAU * f * t) * np.exp(-t * 2.5)
+    y += lp(self.nz(len(t)), 250) * np.exp(-t * 40) * 0.3
+    return _fade(np.tanh(y) * adsr(len(t), 0.004, 0.05, 1, 0.05) * 0.45)
+
+
+def harp(self, midi, length, bright=0.7):
+    t = _t(length)
+    y = lp(_ks(self.rng, float(hz(midi)), length, 3.0, bright, 0.5), 7000)
+    return _fade(y * adsr(len(t), 0.001, 0.01, 1, 0.08) * 0.3)
+
+
+def nylon_guitar(self, midi, length, bright=0.5):
+    """Nylon-string (classical) guitar: warm pluck with a little body resonance."""
+    t = _t(length)
+    y = _ks(self.rng, float(hz(midi)), length, 2.2, bright, 0.13)
+    y = lp(y, 2500 + 4000 * bright) + 0.5 * bp(y, 90, 300)
+    return _fade(y * adsr(len(t), 0.001, 0.01, 1, 0.06) * 0.32)
+
+
+def koto(self, midi, length, bright=0.85):
+    """Koto: a bright, twangy plucked zither."""
+    t = _t(length)
+    y = _ks(self.rng, float(hz(midi)), length, 1.6, bright, 0.08)
+    y += hp(self.nz(len(t)), 3000) * np.exp(-t * 300) * 0.3
+    return _fade(y * adsr(len(t), 0.001, 0.01, 1, 0.06) * 0.3)
+
+
+def sitar(self, midi, length, buzz=0.6):
+    """Sitar: a string with the curved bridge's sweeping 'jawari' buzz."""
+    t = _t(length)
+    y = _ks(self.rng, float(hz(midi)), length, 3.0, 0.9, 0.1)
+    z = tvf(y, 500 + 3000 * np.exp(-t * 2), 6.0, "band")
+    y = y * 0.6 + np.tanh(z * 3) * 0.5 * buzz
+    return _fade(_norm(y, 1.0) * adsr(len(t), 0.001, 0.01, 1, 0.06) * 0.3)
+
+
+def clav(self, midi, length, decay=0.6):
+    """Clavinet: a bright, short, funky struck string."""
+    t = _t(length)
+    y = hp(_ks(self.rng, float(hz(midi)), length, decay, 0.95, 0.06), 250)
+    y = tvf(y, 2500, 1.6) * 0.7 + y * 0.4
+    return _fade(np.tanh(y * 1.5) * adsr(len(t), 0.001, 0.02, 1, 0.02) * 0.42)
+
+
+# ------------------------------------------------------------------ keys, bells, winds
+
+ORGAN_DRAWBARS = ((0.5, 0.8), (1, 1.0), (1.5, 0.6), (2, 0.7), (3, 0.35), (4, 0.3), (6, 0.12))
+
+
+def organ(self, notes, length, perc=0.5, leslie=0.5):
+    """Tonewheel organ: drawbar sines, key click, percussion on the third harmonic, rotary-speaker wobble."""
+    t = _t(length)
+    vib = 1 + 0.0025 * leslie * np.sin(TAU * 6.3 * t)
+    out = np.zeros(len(t))
+    ns = np.atleast_1d(notes)
+    for m in ns:
+        ph = np.cumsum(float(hz(m)) * vib) / SR
+        for h, a in ORGAN_DRAWBARS:
+            out += a * np.sin(TAU * h * ph)
+        out += perc * np.sin(TAU * 3 * ph) * np.exp(-t * 7) * 0.8
+    out /= 3.5 * max(len(ns), 1) ** 0.7
+    out *= 1 + 0.25 * leslie * np.sin(TAU * 6.3 * t + 1.0)
+    out += bp(self.nz(len(t)), 1000, 8000) * np.exp(-t * 600) * 0.15
+    return _fade(np.tanh(out * 1.2) * adsr(len(t), 0.004, 0.05, 1, 0.04) * 0.3)
+
+
+def steel_drum(self, midi, length):
+    """Steel pan: a bright FM strike over strong octave and twelfth partials."""
+    t = _t(length)
+    f = float(hz(midi))
+    x = np.sin(TAU * f * t + 1.6 * np.exp(-t * 6) * np.sin(TAU * f * 2 * t))
+    x += 0.45 * np.sin(TAU * f * 2.0 * t + 0.3) * np.exp(-t * 3) + 0.2 * np.sin(TAU * f * 3.01 * t) * np.exp(-t * 5)
+    x += bp(self.nz(len(t)), 1000, 5000) * np.exp(-t * 300) * 0.15
+    return _fade(x * np.exp(-t * 2.2) * np.minimum(t / 0.002, 1) * 0.25)
+
+
+def music_box(self, midi, length):
+    """Music box: tiny steel tines plucked by a comb (partials of a clamped bar)."""
+    t = _t(length)
+    f = float(hz(midi))
+    x = np.sin(TAU * f * t) * np.exp(-t * 2.2) + 0.3 * np.sin(TAU * f * 6.27 * t) * np.exp(-t * 14)
+    x += hp(self.nz(len(t)), 5000) * np.exp(-t * 800) * 0.2
+    return _fade(x * np.minimum(t / 0.0008, 1) * 0.22)
+
+
+def flute(self, midi, length, breath=0.4, vib=0.2, scoop=0.0):
+    """Flute: a near-sine tone with breath noise, a chiff on the attack and delayed vibrato."""
+    t = _t(length)
+    f0 = float(hz(midi))
+    semis = vib * np.sin(TAU * 5 * t) * np.clip((t - 0.2) / 0.3, 0, 1) - scoop * np.exp(-t * 20)
+    ph = ph_from_f(f0 * 2 ** (semis / 12))
+    tone = np.sin(TAU * ph) + 0.18 * np.sin(TAU * 2 * ph) + 0.06 * np.sin(TAU * 3 * ph)
+    air = bp(self.nz(len(t)), f0, min(f0 * 4, 16000)) * 0.15 * breath
+    chiff = bp(self.nz(len(t)), 1500, 5000) * np.exp(-t * 40) * 0.3 * breath
+    return _fade((tone + air + chiff) * adsr(len(t), 0.06, 0.1, 0.85, 0.08) * 0.3)
+
+
+def pan_flute(self, midi, length):
+    """Pan flute: breathier than a flute, with a scooped, chiffy attack."""
+    return flute(self, midi, length, 1.0, 0.12, 0.4)
+
+
+def theremin(self, midi, length, vib=0.35):
+    """Theremin: a gliding, singing sine with wide vibrato."""
+    t = _t(length)
+    semis = -2 * np.exp(-t * 12) + vib * np.sin(TAU * 6 * t) * np.clip(t / 0.3, 0, 1)
+    ph = ph_from_f(float(hz(midi)) * 2 ** (semis / 12))
+    x = np.sin(TAU * ph) + 0.15 * wave(ph, "tri")
+    return _fade(x * adsr(len(t), 0.08, 0.1, 0.9, 0.12) * 0.3)
+
+
+# ------------------------------------------------------------------ pads
+
+def tape_pad(self, notes, length, wow=0.5, cut=2200):
+    """Worn-tape pad: warm saws and triangles with wow, flutter and a little hiss."""
+    t = _t(length)
+    drift = 1 + 0.004 * wow * np.sin(TAU * 0.6 * t) + 0.0015 * wow * np.sin(TAU * 5.5 * t + 1)
+    out = np.zeros(len(t))
+    ns = np.atleast_1d(notes)
+    for m in ns:
+        for d in (-0.003, 0.003):
+            ph = np.cumsum(float(hz(m)) * (1 + d) * drift) / SR + self.rng.random()
+            out += wave(ph, "saw") * 0.5 + wave(ph, "tri") * 0.5
+    out = lp(out / (2 * max(len(ns), 1) ** 0.8), cut) + hp(self.nz(len(t)), 5000) * 0.01
+    return _fade(out * adsr(len(t), min(0.5, length * 0.3), 0.4, 0.9, min(0.7, length * 0.3)) * 0.45, 20)
+
+
+def shimmer_pad(self, notes, length, bright=6000):
+    """Shimmer pad: the chord with octave and fifth-above layers, slow attack and a gentle glitter."""
+    t = _t(length)
+    out = np.zeros(len(t))
+    ns = np.atleast_1d(notes)
+    for m in ns:
+        for o, g in ((0, 1.0), (12, 0.5), (19, 0.25), (24, 0.2)):
+            for d in (-0.004, 0.004):
+                out += g * wave(float(hz(m + o)) * (1 + d) * t + self.rng.random(), "tri")
+    out = lp(out / (3.9 * max(len(ns), 1) ** 0.7), bright) * (1 + 0.15 * np.sin(TAU * 0.5 * t))
+    return _fade(out * adsr(len(t), min(1.2, length * 0.4), 0.5, 0.9, min(1.2, length * 0.35)) * 0.45, 30)
+
+
+def string_machine(self, notes, length, cut=4500):
+    """String machine: divide-down saws through a three-voice chorus ensemble (late-70s strings)."""
+    t = _t(length)
+    out = np.zeros(len(t))
+    ns = np.atleast_1d(notes)
+    for m in ns:
+        f = float(hz(m))
+        for k in range(3):
+            mod = 1 + 0.003 * np.sin(TAU * (0.6 + 0.27 * k) * t + k * 2.1) + 0.0012 * np.sin(TAU * (5.5 + 0.8 * k) * t + k)
+            ph = np.cumsum(f * mod) / SR + self.rng.random()
+            out += wave(ph, "saw") + 0.4 * wave(2 * ph, "saw")
+    out = hp(lp(out / (4.2 * max(len(ns), 1) ** 0.7), cut), 200)
+    return _fade(out * adsr(len(t), min(0.25, length * 0.3), 0.3, 1.0, min(0.5, length * 0.3)) * 0.45, 20)
+
+
+# ------------------------------------------------------------------ synth basses
+
+def moog_bass(self, midi, length, cut=350, env=2200, q=2.2, drive=1.6):
+    """Analog monosynth bass: two saws and a sub square through a resonant filter with a snappy envelope."""
+    t = _t(length)
+    f = float(hz(midi))
+    x = wave(f * t, "saw") * 0.6 + wave(f * 1.004 * t + 0.3, "saw") * 0.4 + wave(f * 0.5 * t, "square") * 0.35
+    y = tvf(x, np.clip(cut + env * np.exp(-t * 9), 40, 16000), q)
+    y = np.tanh(y * drive) / np.tanh(drive)
+    return _fade(y * adsr(len(t), 0.002, 0.08, 0.9, 0.03) * 0.4)
+
+
+def dist_bass(self, midi, length, drive=4.0, tone=2500):
+    """Overdriven bass: saw and square pushed into distortion, with a clean sine under it."""
+    t = _t(length)
+    f = float(hz(midi))
+    x = wave(f * t, "saw") * 0.7 + wave(f * 1.003 * t + 0.5, "square") * 0.4
+    y = lp(np.tanh(lp(x, 1200) * drive), tone) + 0.3 * np.sin(TAU * f * t)
+    return _fade(y * adsr(len(t), 0.003, 0.05, 1, 0.03) * 0.38)
+
+
+# ------------------------------------------------------------------ whole-loop bass lines
+
+def analog_line(T, notes, cut=400, env_amt=2000, q=1.6, gain=0.3, decay=5.0):
+    """Classic monosynth bass line: two saws and a sub, filter envelope per note, glide on slides."""
+    x, gate, acc, onset, f = T.line(notes, "saw", detune=0.006, sub=0.4, glide=0.07)
+    c = cut + env_amt * np.exp(-onset * decay) * (0.6 + 0.4 * acc)
+    y = tvf(x, np.clip(c, 40, 16000), q)
+    y = np.tanh(y * 1.6) / np.tanh(1.6) * gate * gain
+    return y, y
+
+
+def pulse_line(T, notes, cut=1800, width=0.35, q=1.0, gain=0.22):
+    """PWM bass line: pulse width swept once a bar by a loop-synced LFO, with a sine an octave down."""
+    x, gate, acc, onset, f = T.line(notes, "square", glide=0.04)
+    ph = ph_from_f(f)
+    n = T.n
+    cycles = max(1, int(round(n / (16 * T.step * SR))))
+    pw = 0.5 + width * 0.5 * np.sin(TAU * cycles * np.arange(n) / n)
+    y = np.where((ph % 1) < pw, 1.0, -1.0) + 0.5 * np.sin(TAU * ph * 0.5)
+    y = tvf(y, np.clip(cut * (0.7 + 0.3 * np.exp(-onset * 6)), 60, 16000), q)
+    y = y * gate * gain * (0.75 + 0.25 * acc)
+    return y, y
+
+
+# ------------------------------------------------------------------ game sound-effect sources
+
+def coin(self, f=988, length=0.45):
+    """Pickup coin: a short note, then a fourth above that rings out."""
+    t = _t(length)
+    ph = ph_from_f(np.where(np.arange(len(t)) < int(0.07 * SR), f, f * 4 / 3))
+    x = lp(wave(ph, "square") * 0.5 + np.sin(TAU * ph) * 0.5, 7000)
+    return _fade(x * np.exp(-np.maximum(t - 0.07, 0) * 7) * np.minimum(t / 0.002, 1) * 0.3)
+
+
+def jump(self, f0=280, f1=900, length=0.28):
+    """Jump: a quick upward pitch sweep."""
+    t = _t(length)
+    f = f0 * (f1 / f0) ** ((t / length) ** 0.6)
+    ph = ph_from_f(f)
+    x = lp(wave(ph, "pulse25") * 0.5 + np.sin(TAU * ph) * 0.6, 6000)
+    return _fade(x * np.exp(-t * 4) * np.minimum(t / 0.002, 1) * 0.3)
+
+
+def alarm(self, f=880, rate=3.0, length=1.5):
+    """Two-tone alarm: switches between two pitches `rate` times a second."""
+    t = _t(length)
+    hi = (np.sin(TAU * rate * t) > 0)
+    ph = ph_from_f(np.where(hi, f, f * 0.8))
+    x = lp(wave(ph, "saw") * 0.6 + wave(ph, "square") * 0.3, 3500)
+    return _fade(x * np.minimum(t / 0.01, 1) * 0.25, 20)
+
+
+def quake(self, length=2.5, cut=110):
+    """Earthquake rumble: deep, slowly surging noise with debris crackle."""
+    t = _t(length)
+    body = _norm(lp(self.nz(len(t)), cut, 4)) * (0.6 + 0.4 * _norm(lp(self.nz(len(t)), 4, 2), 1.0))
+    debris = bp(self.nz(len(t)) * (self.rng.random(len(t)) < 0.002), 600, 5000) * 2.0
+    env = np.minimum(t / 0.15, 1) * np.exp(-t * 1.2)
+    return _fade(np.tanh((body + debris) * 1.5) * env * 0.6, 40)
+
+
+def sparkle(self, length=1.2, density=25, top=9000):
+    """Magic sparkle: random high bell pings, thinning out."""
+    n = max(int(length * SR), 1)
+    out = np.zeros(n)
+    gl = int(0.12 * SR)
+    tg = np.arange(gl) / SR
+    for _ in range(max(1, int(density * length))):
+        pos = int((self.rng.random() ** 1.6) * n)
+        f = float(self.rng.uniform(2000, top))
+        g = np.sin(TAU * f * tg) * np.exp(-tg * 35) * float(self.rng.uniform(0.3, 1.0))
+        m = min(gl, n - pos)
+        out[pos:pos + m] += g[:m]
+    return _fade(_norm(out, 0.35) * np.exp(-np.arange(n) / SR * 1.5), 30)
+
+
+def heartbeat(self, bpm=70.0, beats=2):
+    """Heartbeat: 'lub-dub' thumps at `bpm`."""
+    per = 60.0 / max(bpm, 20)
+    n = int((beats * per + 0.3) * SR)
+    out = np.zeros(n)
+    tl = _t(0.16)
+    thump = _sweep(55 * (1 + 0.5 * np.exp(-tl * 30))) * np.exp(-tl * 22) + lp(self.nz(len(tl)), 150) * np.exp(-tl * 30)
+    for b in range(int(beats)):
+        for off, g in ((0.0, 1.0), (0.2, 0.7)):
+            k = int((b * per + off) * SR)
+            m = min(len(thump), n - k)
+            if m > 0:
+                out[k:k + m] += thump[:m] * g
+    return _fade(_norm(np.tanh(out * 1.5), 0.8), 20)
+
+
+def teleport(self, length=1.0):
+    """Teleport: a rising, fluttering FM shimmer."""
+    t = _t(length)
+    ph = ph_from_f(300 * 40 ** (t / length))
+    x = np.sin(TAU * ph + 3 * np.sin(TAU * ph * 3.5)) * (0.7 + 0.3 * np.sin(TAU * 18 * t))
+    return _fade(lp(x, 12000) * np.sin(np.pi * t / length) * 0.3, 20)
+
+
+V7_VOICES = {
+    # drums (no notes)
+    "kick_house": kick_house, "kick_acoustic": kick_acoustic, "kick_lofi": kick_lofi, "kick_gabber": kick_gabber,
+    "kick_rumble": kick_rumble, "kick_deep": kick_deep, "snare_acoustic": snare_acoustic,
+    "snare_piccolo": snare_piccolo, "snare_brush": snare_brush, "snare_lofi": snare_lofi,
+    "snare_rimshot": snare_rimshot, "snare_trap": snare_trap, "snare_industrial": snare_industrial,
+    "snare_reverse": snare_reverse, "clap_room": clap_room, "hat_acoustic": hat_acoustic,
+    "ohat_acoustic": ohat_acoustic, "hat_pedal": hat_pedal, "hat_lofi": hat_lofi, "ride_bell": ride_bell,
+    "splash": splash, "china": china, "crash_dark": crash_dark, "tom_acoustic": tom_acoustic, "tom_808": tom_808,
+    "tom_synth": tom_synth, "cowbell808": cowbell808, "clave": clave, "woodblock": woodblock,
+    "tambourine": tambourine, "cabasa": cabasa, "triangle": triangle, "bongo": bongo, "timbale": timbale,
+    "agogo": agogo, "guiro": guiro, "cajon_bass": cajon_bass, "cajon_slap": cajon_slap, "castanet": castanet,
+    "stomp": stomp, "blip": blip, "glitch": glitch, "sub_boom": sub_boom, "scratch": scratch,
+    # sound-effect sources
+    "coin": coin, "jump": jump, "alarm": alarm, "quake": quake, "sparkle": sparkle, "heartbeat": heartbeat,
+    "teleport": teleport,
+    # tonal
+    "pluck_bass": pluck_bass, "upright_bass": upright_bass, "moog_bass": moog_bass, "dist_bass": dist_bass,
+    "harp": harp, "nylon_guitar": nylon_guitar, "koto": koto, "sitar": sitar, "clav": clav, "organ": organ,
+    "steel_drum": steel_drum, "music_box": music_box, "flute": flute, "pan_flute": pan_flute,
+    "theremin": theremin, "tape_pad": tape_pad, "shimmer_pad": shimmer_pad, "string_machine": string_machine,
+}
+V7_TONAL = {"pluck_bass", "upright_bass", "moog_bass", "dist_bass", "harp", "nylon_guitar", "koto", "sitar", "clav",
+            "organ", "steel_drum", "music_box", "flute", "pan_flute", "theremin", "tape_pad", "shimmer_pad",
+            "string_machine"}
+
+
 # ================================================================== registration
 
 NEW_VOICES = {
@@ -505,6 +1241,8 @@ TONAL = {"fm_bass", "neuro_bass", "growl_bass", "sub_sine", "donk", "ep", "wavet
          "mallet", "kalimba", "glass", "arp_pluck", "morph_pad", "granular_pad", "warm_pad", "dark_drone",
          "air_pad", "vocal_chop", "vox_stab", "reverse_swell", "tape_stop_sound"}
 _NEEDS_LEN = {"donk", "reverse_swell", "tape_stop_sound"}  # length has a default: tag only when given
+NEW_VOICES.update(V7_VOICES)
+TONAL |= V7_TONAL
 
 for _name, _fn in NEW_VOICES.items():
     if not hasattr(Kit, _name):  # never replace an existing voice
@@ -524,6 +1262,19 @@ DRUMKITS = {
                          "ghost": K.snare(250, 32, 9000, 0.2, 0.12), "hat": K.hat(0.04, 90), "ride": K.ride()},
     "trap": lambda K: {"kick": K.kick909(46, 4, 0.3), "snare": K.clap808(), "hat": K.hat909(0.03, 120, 0.16),
                        "snap": K.snap(), "ohat": K.ohat909(0.3)},
+    "acoustic": lambda K: {"kick": K.kick_acoustic(), "snare": K.snare_acoustic(), "rimshot": K.snare_rimshot(),
+                           "hat": K.hat_acoustic(), "ohat": K.ohat_acoustic(), "pedal": K.hat_pedal(),
+                           "ride": K.ride(), "bell": K.ride_bell(), "crash": K.crash_dark(),
+                           "tom_hi": K.tom_acoustic(190), "tom_mid": K.tom_acoustic(140), "tom_lo": K.tom_acoustic(95)},
+    "lofi": lambda K: {"kick": K.kick_lofi(), "snare": K.snare_lofi(), "hat": K.hat_lofi(), "rim": K.rim(),
+                       "shaker": K.shaker()},
+    "house": lambda K: {"kick": K.kick_house(), "clap": K.clap_room(), "hat": K.hat909(), "ohat": K.ohat909(),
+                        "shaker": K.shaker(), "perc": K.tom_808(180)},
+    "latin": lambda K: {"conga_hi": K.bongo(330, 0.35), "bongo_hi": K.bongo(420), "bongo_lo": K.bongo(300),
+                        "timbale": K.timbale(), "clave": K.clave(), "cowbell": K.cowbell808(), "guiro": K.guiro(),
+                        "agogo_hi": K.agogo(880), "agogo_lo": K.agogo(660), "shaker": K.cabasa()},
+    "hardcore": lambda K: {"kick": K.kick_gabber(), "snare": K.snare_industrial(), "hat": K.hat909(0.03, 120),
+                           "ohat": K.ohat909(), "crash": K.china()},
 }
 
 

@@ -13,6 +13,22 @@
     hit: ["Hit / punch", () => [L("drum", { sound: "kick" }), L("noise_burst", { gain: 0.5, params: { length: 0.1, lo: 800, hi: 9000 } })]],
     whoosh: ["Whoosh", () => [L("whoosh")]],
     ui: ["UI click", () => [L("tone", { voice: "mallet", gain: 0.6, params: { midi: 84, length: 0.06 } })]],
+    coin: ["Coin", () => [L("coin"), L("sparkle", { gain: 0.25, start: 60, params: { length: 0.5, density: 12 } })]],
+    jump: ["Jump", () => [L("jump"), L("noise_burst", { gain: 0.2, params: { length: 0.06, lo: 1500, hi: 8000 } })]],
+    confirm: ["Menu confirm", () => [L("blip", { params: { f: 1200 } }), L("blip", { start: 60, params: { f: 1800, length: 0.12 } })]],
+    back: ["Menu back", () => [L("blip", { params: { f: 1400 } }), L("blip", { start: 60, params: { f: 900, length: 0.1 } })]],
+    error: ["Error buzz", () => [L("tone", { voice: "dist_bass", gain: 0.7, params: { midi: 46, length: 0.12 } }), L("tone", { voice: "dist_bass", gain: 0.7, start: 140, params: { midi: 45, length: 0.22 } })]],
+    levelup: ["Level up", () => [72, 76, 79, 84].map((m, i) => L("tone", { voice: "steel_drum", start: i * 90, gain: 0.7, params: { midi: m, length: i === 3 ? 0.8 : 0.2 } })).concat([L("sparkle", { start: 270, gain: 0.35 })])],
+    magic: ["Magic spell", () => [L("sparkle", { params: { length: 1.6, density: 40 } }), L("tone", { voice: "shimmer_pad", gain: 0.5, params: { midi: 79, length: 1.4 } }), L("sweep_up", { gain: 0.3, params: { length: 0.8 } })]],
+    teleport: ["Teleport", () => [L("teleport"), L("whoosh", { gain: 0.4, params: { length: 0.9 } }), L("sub_drop", { gain: 0.4, start: 700, params: { length: 0.8 } })]],
+    powerdown: ["Power down", () => [L("power_down"), L("glitch", { gain: 0.4, start: 900, params: { length: 0.2 } })]],
+    alarm: ["Alarm", () => [L("alarm", { gain: 0.7 })]],
+    heartbeat: ["Heartbeat", () => [L("heartbeat", { gain: 0.9 })]],
+    quake: ["Earthquake", () => [L("quake"), L("impact", { gain: 0.5 })]],
+    glitch: ["Glitch", () => [L("glitch"), L("glitch", { start: 120, pitch: 7, gain: 0.6 })]],
+    door: ["Door slam", () => [L("drum", { sound: "stomp" }), L("drum", { sound: "kick_acoustic", gain: 0.6 }), L("noise_burst", { gain: 0.3, params: { length: 0.3, lo: 200, hi: 2500 } })]],
+    footstep: ["Footstep", () => [L("drum", { sound: "stomp", gain: 0.6 }), L("drum", { sound: "cabasa", gain: 0.3, start: 15 })]],
+    scratch: ["Record scratch", () => [L("scratch")]],
   };
   const sx = () => A.song.sfx.find((s) => s.id === selId) || null;
   const setSize = (s) => Math.max(1, Math.min(16, Math.round(+s.set || 1)));
@@ -42,7 +58,7 @@
       if (l.type === "sample") c += '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><small style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' +
         (l.media ? esc(l.media_name || "Recording") + (l.media_seconds ? " · " + (+l.media_seconds).toFixed(1) + " s" : "") : "No file yet") +
         '</small><button class="btn ghost" data-lrep="' + i + '" style="flex:none">' + (l.media ? "Replace…" : "Choose file…") + "</button></div>";
-      if (l.type === "drum" && A.cat) c += '<select data-lsound="' + i + '" aria-label="Drum sound">' + A.cat.drums.map((d) => "<option value=" + d.id + (d.id === (l.sound || "kick") ? " selected" : "") + ">" + esc(d.label) + "</option>").join("") + "</select>";
+      if (l.type === "drum" && A.cat) c += '<select data-lsound="' + i + '" aria-label="Drum sound">' + A.drumOptions(l.sound || "kick", "kick") + "</select>";
       if (l.type === "tone" && A.cat) c += '<select data-lvoice="' + i + '" aria-label="Instrument">' + A.cat.voices.map((v) => "<option value=" + v.id + (v.id === (l.voice || "pluck") ? " selected" : "") + ">" + esc(v.label) + "</option>").join("") + "</select>";
       c += Object.entries(spec).map(([k, p]) => sl(p.label, "p:" + k, i, (l.params || {})[k] ?? p.default, p.min, p.max, p.step, k === "midi" ? (v) => A.nn(+v) : k === "reverse" ? onoff : null)).join("");
       c += sl("Start (ms)", "start", i, l.start || 0, 0, 2000, 5) + sl("Level", "gain", i, l.gain ?? 0.8, 0, 1.5, 0.01) + sl("Pitch (semitones)", "pitch", i, l.pitch || 0, -24, 24, 1);
